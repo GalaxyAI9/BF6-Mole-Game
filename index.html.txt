@@ -1,0 +1,2434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- ============================================================
+       STEP 1: PASTE YOUR FIREBASE WEB APP CONFIG BELOW
+       (Firebase Console -> Project Settings -> Your apps -> Web app)
+       Leave placeholders as-is to test offline in Pass & Play mode.
+       ============================================================ -->
+  <script>
+    window.FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDgXkzvVV_LwZ6qltztVBEPJt54q5WqIuY",
+  authDomain: "battlefield-6-mole-game.firebaseapp.com",
+  projectId: "battlefield-6-mole-game",
+  storageBucket: "battlefield-6-mole-game.firebasestorage.app",
+  messagingSenderId: "645993169640",
+  appId: "1:645993169640:web:9b5d576e458bf863a17f5d"
+    };
+
+    // Optional: customize your default 4-player squad names here
+    window.DEFAULT_SQUAD = ["GalaxyAI", "ToxiiAI", "STRANGEAI", "HK002"];
+  </script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0c0e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>REDSEC // MOLE OPS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090b0f'/%3E%3Cpath d='M32 10 L50 20 L50 38 C50 48 41 54 32 58 C23 54 14 48 14 38 L14 20 Z' fill='none' stroke='%23ef4444' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23f59e0b'/%3E%3Cpath d='M32 18 V24 M32 40 V46 M18 32 H24 M40 32 H46' stroke='%23f59e0b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #090b0f;
+      --surface: #12161d;
+      --surface-2: #171c25;
+      --border: #1f2630;
+      --border-hi: #2f3a4a;
+      --text: #e8ecf2;
+      --muted: #8b95a7;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --crimson: #ef4444;
+      --crimson-soft: rgba(239, 68, 68, 0.14);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --font-display: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 18% 0%, rgba(245, 158, 11, 0.06), transparent 40%),
+        radial-gradient(circle at 82% 8%, rgba(239, 68, 68, 0.06), transparent 38%),
+        linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      background-attachment: fixed;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(0, 0, 0, 0.14) 4px
+      );
+      z-index: 90;
+      opacity: 0.35;
+    }
+
+    .app-shell {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 14px calc(28px + env(safe-area-inset-bottom));
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(18, 22, 29, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      position: sticky;
+      top: 10px;
+      z-index: 50;
+      margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(239,68,68,0.22), rgba(245,158,11,0.16));
+      border: 1px solid rgba(239,68,68,0.45);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.06em;
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+    .brand-title span { color: var(--crimson); }
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .conn-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 6px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .conn-badge.live { border-color: rgba(16,185,129,0.5); background: var(--emerald-soft); color: #6ee7b7; }
+    .conn-badge.local { border-color: rgba(245,158,11,0.5); background: var(--amber-soft); color: #fcd34d; }
+    .conn-badge.error { border-color: rgba(239,68,68,0.55); background: var(--crimson-soft); color: #fca5a5; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .conn-badge.live .dot { animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1);} 50% { opacity: 0.45; transform: scale(0.82);} }
+
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 10px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      display: grid; place-items: center;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+    .icon-btn:hover { border-color: var(--amber); }
+    .icon-btn:active { transform: scale(0.95); }
+
+    /* Nav Tabs */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .nav-tab {
+      min-height: 44px;
+      padding: 8px 6px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-tab.active {
+      background: linear-gradient(180deg, rgba(245,158,11,0.18), rgba(245,158,11,0.06));
+      border-color: rgba(245,158,11,0.65);
+      color: #fde68a;
+    }
+
+    /* Cards & Layout */
+    .panel {
+      background: rgba(18, 22, 29, 0.94);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      margin-bottom: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin: 0;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-hi);
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .tag.amber { background: var(--amber-soft); border-color: rgba(245,158,11,0.45); color: #fcd34d; }
+    .tag.crimson { background: var(--crimson-soft); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    .tag.emerald { background: var(--emerald-soft); border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
+    .tag.cyan { background: var(--cyan-soft); border-color: rgba(56,189,248,0.45); color: #7dd3fc; }
+
+    /* Buttons */
+    .btn {
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: #fbbf24;
+      color: #0b0d11;
+    }
+    .btn.danger {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      border-color: #f87171;
+      color: #fff;
+    }
+    .btn.emerald {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #34d399;
+      color: #04130d;
+    }
+    .btn.ghost {
+      background: transparent;
+      border-color: var(--border-hi);
+      color: var(--text);
+    }
+    .btn.sm { min-height: 36px; padding: 6px 10px; font-size: 0.74rem; border-radius: 9px; }
+    .btn.full { width: 100%; }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .row > .grow { flex: 1 1 160px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (max-width: 460px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* Inputs */
+    input[type="text"], textarea, select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hi);
+      background: #0d1016;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input[type="text"]:focus, textarea:focus, select:focus { border-color: var(--amber); }
+    textarea { min-height: 76px; resize: vertical; }
+    .code-input {
+      font-family: var(--font-mono) !important;
+      font-size: 1.05rem !important;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    /* Pills & Toggles */
+    .mode-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+    @media (max-width: 460px) { .mode-pills { grid-template-columns: repeat(2, 1fr); } }
+    .pill {
+      min-height: 42px;
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hi);
+      background: #0d1016;
+      color: var(--muted);
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+    .pill.active { background: var(--amber-soft); border-color: var(--amber); color: #fde68a; }
+
+    .toggle-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (max-width: 480px) { .toggle-list { grid-template-columns: 1fr; } }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0d1016;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-row span { font-size: 0.82rem; font-weight: 600; }
+    .switch {
+      width: 42px; height: 24px; border-radius: 999px;
+      background: #232b37; border: 1px solid #354153;
+      position: relative; flex-shrink: 0; transition: background 0.15s;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 2px; left: 2px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #cbd5e1; transition: transform 0.15s;
+    }
+    .toggle-row.on .switch { background: rgba(16,185,129,0.28); border-color: var(--emerald); }
+    .toggle-row.on .switch::after { transform: translateX(18px); background: var(--emerald); }
+
+    /* Roster */
+    .roster-grid { display: grid; gap: 8px; }
+    .roster-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: #0d1016;
+      border: 1px solid var(--border);
+    }
+    .roster-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .slot-num {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: grid; place-items: center;
+      font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+      background: var(--surface-2); border: 1px solid var(--border-hi); color: var(--amber);
+      flex-shrink: 0;
+    }
+    .roster-name { font-weight: 700; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .roster-meta { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); }
+
+    /* Hold to Decrypt Curtain */
+    .curtain-box {
+      position: relative;
+      border-radius: 16px;
+      border: 1px dashed rgba(245, 158, 11, 0.55);
+      background: linear-gradient(180deg, #10141b, #0b0e13);
+      padding: 36px 20px;
+      text-align: center;
+      user-select: none;
+      touch-action: none;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .curtain-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(245,158,11,0.18), rgba(239,68,68,0.28));
+      pointer-events: none;
+      transition: width 0.04s linear;
+    }
+    .curtain-content { position: relative; z-index: 2; }
+    .curtain-title {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin: 0 0 6px;
+      color: #fde68a;
+    }
+    .curtain-sub { font-size: 0.84rem; color: var(--muted); margin: 0; }
+
+    /* Role & Contract Cards */
+    .role-banner {
+      border-radius: 14px;
+      padding: 16px;
+      border: 1px solid var(--border-hi);
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .role-banner.mole {
+      background: linear-gradient(135deg, rgba(239,68,68,0.22), rgba(18,22,29,0.95));
+      border-color: rgba(239,68,68,0.65);
+      box-shadow: 0 0 28px rgba(239,68,68,0.18);
+    }
+    .role-banner.loyalist {
+      background: linear-gradient(135deg, rgba(56,189,248,0.18), rgba(18,22,29,0.95));
+      border-color: rgba(56,189,248,0.55);
+    }
+    .role-kicker { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+    .role-heading {
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      margin: 4px 0 6px;
+    }
+    .role-banner.mole .role-heading { color: #fca5a5; }
+    .role-banner.loyalist .role-heading { color: #7dd3fc; }
+
+    .mission-card {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-hi);
+      background: #0d1016;
+      margin-bottom: 8px;
+      display: flex; align-items: flex-start; gap: 10px;
+      cursor: pointer;
+    }
+    .mission-card.done { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.06); }
+    .mission-card.unthinkable {
+      border: 1px solid rgba(245,158,11,0.85);
+      background: linear-gradient(135deg, rgba(239,68,68,0.14), rgba(245,158,11,0.10));
+      box-shadow: 0 0 22px rgba(245,158,11,0.16), inset 0 0 18px rgba(239,68,68,0.1);
+      animation: glowCard 2.8s ease-in-out infinite;
+    }
+    @keyframes glowCard {
+      0%,100% { box-shadow: 0 0 16px rgba(245,158,11,0.16), inset 0 0 12px rgba(239,68,68,0.08); }
+      50% { box-shadow: 0 0 28px rgba(239,68,68,0.28), inset 0 0 18px rgba(245,158,11,0.14); }
+    }
+    .check-box {
+      width: 24px; height: 24px; border-radius: 7px;
+      border: 2px solid var(--border-hi);
+      display: grid; place-items: center; flex-shrink: 0; margin-top: 2px;
+      font-size: 0.82rem; font-weight: 900; color: transparent;
+    }
+    .mission-card.done .check-box { background: var(--emerald); border-color: var(--emerald); color: #04130d; }
+    .mission-title { font-family: var(--font-display); font-weight: 700; font-size: 0.94rem; margin: 2px 0 4px; color: var(--text); }
+    .mission-text { font-size: 0.82rem; line-height: 1.42; color: #c5cedb; margin: 0; }
+
+    /* Timers */
+    .timer-display {
+      font-family: var(--font-mono);
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      text-align: center;
+      padding: 6px 0;
+    }
+    .timer-display.urgent { color: var(--crimson); animation: pulse 0.8s infinite; }
+
+    /* Reveal animations */
+    .reveal-card {
+      opacity: 0;
+      transform: translateY(12px);
+      animation: revealIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+    @keyframes revealIn { to { opacity: 1; transform: translateY(0); } }
+
+    .vote-option {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border-hi);
+      background: #0d1016;
+      color: var(--text);
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .vote-option.selected { border-color: var(--crimson); background: var(--crimson-soft); color: #fecaca; }
+
+    .room-code-big {
+      font-family: var(--font-mono);
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: var(--amber);
+      background: #0d1016;
+      border: 1px solid rgba(245,158,11,0.45);
+      padding: 10px 16px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    /* Vault Table */
+    .vault-item {
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #0d1016;
+      margin-bottom: 8px;
+    }
+    .vault-item.disabled { opacity: 0.48; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 10, 0.82);
+      backdrop-filter: blur(6px);
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      pointer-events: none;
+      width: calc(100% - 28px);
+      max-width: 440px;
+    }
+    .toast {
+      background: #171d27;
+      border: 1px solid var(--amber);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 11px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+      text-align: center;
+      animation: fadeToast 0.2s ease;
+    }
+    @keyframes fadeToast { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .mono { font-family: var(--font-mono); }
+    .hidden { display: none !important; }
+    .divider { height: 1px; background: var(--border); margin: 12px 0; }
+    .stat-box {
+      background: #0d1016;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-val { font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; color: var(--amber); }
+    .stat-lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .code-snippet {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      background: #090b0f;
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 10px;
+      overflow-x: auto;
+      white-space: pre;
+      color: #cbd5e1;
+      margin: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6l-8-4z" stroke="#ef4444" stroke-width="2"/>
+            <circle cx="12" cy="12" r="2.6" fill="#f59e0b"/>
+            <path d="M12 7v2M12 15v2M7 12h2M15 12h2" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">REDSEC <span>//</span> MOLE OPS</div>
+          <div class="brand-sub">BF6 SQUAD SABOTAGE COMPANION</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="connBadge" class="conn-badge local" title="Connection status">
+          <span class="dot"></span>
+          <span id="connText">LOCAL ONLY</span>
+        </button>
+        <button id="helpBtn" class="icon-btn" title="Setup, Rules & How to Play">?</button>
+      </div>
+    </header>
+
+    <!-- Primary Tabs -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="live">Live Room</button>
+      <button class="nav-tab" data-tab="local">Pass &amp; Play</button>
+      <button class="nav-tab" data-tab="board">Leaderboard</button>
+      <button class="nav-tab" data-tab="vault">Card Vault</button>
+    </nav>
+
+    <!-- Main Dynamic View -->
+    <main id="appMain"></main>
+  </div>
+
+  <!-- Help / Setup Modal -->
+  <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="panel-head">
+        <h2 class="panel-title">OPS MANUAL &amp; DEPLOY GUIDE</h2>
+        <button class="icon-btn" id="closeHelpBtn">×</button>
+      </div>
+      <div class="divider"></div>
+      <h3 class="panel-title" style="font-size:0.84rem;color:var(--amber);margin-bottom:6px;">1. HOW TO PLAY LIVE ROOM</h3>
+      <p class="muted" style="line-height:1.5;margin-top:0;">
+        One player clicks <strong>Create Live Room</strong> and shares the 4-character code or <strong>Copy Invite Link</strong> (<span class="mono">?room=XXXX</span>). Everyone joins from their own phone via Anonymous Auth—no account sign-up needed. When Host deals, each phone strictly fetches <strong>only its own secret doc</strong>. Nobody can peek at another player's role or vote until Host clicks <strong>Declassify &amp; Reveal</strong>.
+      </p>
+      <h3 class="panel-title" style="font-size:0.84rem;color:var(--crimson);margin-bottom:6px;">2. ANTI-GRIEF GUARDRAILS</h3>
+      <ul class="muted" style="line-height:1.5;padding-left:18px;margin-top:0;">
+        <li>No jumping into the instant-kill Ring of Fire on purpose.</li>
+        <li>No going AFK or throwing openly with zero enemies nearby.</li>
+        <li>Every sabotage needs <strong>plausible deniability</strong>—bluff, blame audio, or claim it was a greedy call.</li>
+      </ul>
+      <h3 class="panel-title" style="font-size:0.84rem;color:var(--emerald);margin-bottom:6px;">3. HOST ON GITHUB PAGES / CLOUDFLARE PAGES</h3>
+      <ol class="muted" style="line-height:1.55;padding-left:18px;margin-top:0;">
+        <li>Create a free Firebase Spark project (no credit card).</li>
+        <li>Register a <strong>Web app</strong> and paste your <span class="mono">firebaseConfig</span> into the top of <span class="mono">index.html</span>.</li>
+        <li>Enable <strong>Authentication → Sign-in method → Anonymous</strong>.</li>
+        <li>Create a <strong>Cloud Firestore</strong> database and paste your zero-peek security rules (replaces the 30-day test mode cliff).</li>
+        <li>Upload <span class="mono">index.html</span> to GitHub Pages or Cloudflare Pages and share your live URL!</li>
+      </ol>
+      <div class="divider"></div>
+      <div class="row">
+        <button class="btn primary full" id="helpDoneBtn">Got It — Back to Ops</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script>
+    /* ============================================================
+       130 UNIQUE BUILT-IN CARDS (AUTHENTIC BF6 REDSEC MECHANICS)
+       36 BR + 28 Gauntlet + 22 Rapid Royale + 16 Unthinkable + 28 Flaws
+       ============================================================ */
+    const BUILTIN_CARDS = [
+      // --- BATTLE ROYALE (FORT LYNDON) : 36 ---
+      { id: "br-01", category: "BR", tag: "Audio Bait", title: "False Alarm Siren", text: "Trigger a Redeploy Station siren when nobody needs an urgent respawn, then bail claiming you heard footsteps." },
+      { id: "br-02", category: "BR", tag: "Audio Bait", title: "70% Bailout", text: "Stand inside the green Redeploy zone until ~70% charged, then step out abruptly to 'check an angle' so the timer resets loudly." },
+      { id: "br-03", category: "BR", tag: "Gold Mission", title: "Loud Tank Key", text: "Grab a Vehicle Key Card and start cracking a Grey Armored Truck or container while enemies are clearly nearby." },
+      { id: "br-04", category: "BR", tag: "Rotation", title: "DTC-3 Tunnel Trap", text: "Lead the squad down into Defense Testing Complex 3 underground tunnels right as the circle threatens to squeeze the exits." },
+      { id: "br-05", category: "BR", tag: "Objective", title: "Bolt-Cutter Hoard", text: "Pick up the mission Bolt Cutters for an Armoury Cache and 'forget' to route toward the cache until it's too late." },
+      { id: "br-06", category: "BR", tag: "Ring", title: "Firestorm Stall", text: "Linger looting 15–20 seconds too long near the edge of the instant-kill Ring of Fire before rotating." },
+      { id: "br-07", category: "BR", tag: "Destruction", title: "Friendly Remodel", text: "Blow out a wall, rooftop, or foundation your own squad is using for cover mid-gunfight ('was trying to angle the guy behind it!')." },
+      { id: "br-08", category: "BR", tag: "Hazard", title: "Spark the Hazard", text: "Shoot a flammable gas tank, barrel, or unstable transformer while a teammate is holding an angle right beside it." },
+      { id: "br-09", category: "BR", tag: "Drop Bait", title: "Sky Drop 'Oops'", text: "Call a Supply/Weapon Drop in a wide-open lane that lures every nearby squad—or uncomfortably close to a teammate's spot." },
+      { id: "br-10", category: "BR", tag: "Support", title: "Exposed Supply Bag", text: "As Support, drop your Supply Bag in an exposed doorway/open street instead of behind safe cover." },
+      { id: "br-11", category: "BR", tag: "Resources", title: "Plate & Ammo Hoard", text: "Keep max spare armor plates and delay dropping ammo reserves until a teammate has to ask twice." },
+      { id: "br-12", category: "BR", tag: "Recon", title: "Blind Spot Drone", text: "As Recon/Scout, fly your drone looking away from an obvious enemy flank or ignore nearby turrets." },
+      { id: "br-13", category: "BR", tag: "Intel", title: "Zero Shakedowns", text: "Finish downed enemies with gunfire instead of a melee shakedown so your squad misses the enemy teammate reveal pings." },
+      { id: "br-14", category: "BR", tag: "Objective", title: "Drone Drop", text: "Start a Data Extraction mission and leave the extraction drone completely exposed so another squad can easily shoot it down." },
+      { id: "br-15", category: "BR", tag: "Risk", title: "Unwanted Contract", text: "Accept a risky Counter Mission or steer the squad into a hotspot right when everyone is low on armor plates." },
+      { id: "br-16", category: "BR", tag: "Vehicle", title: "Valet Disaster", text: "Park the squad's jeep, MRAP, or helicopter sideways against a barrier/ditch right as the ring starts moving." },
+      { id: "br-17", category: "BR", tag: "Vehicle", title: "Golf Cart Grand Prix", text: "Insist on rotating across open ground in a loud golf cart instead of taking quiet cover on foot." },
+      { id: "br-18", category: "BR", tag: "POI Bait", title: "Area 22B Tower", text: "Convince the squad to take high ground at the Area 22B Air Control Tower when the circle is about to pull away across open dirt." },
+      { id: "br-19", category: "BR", tag: "POI Bait", title: "Jewel Beach Shuffle", text: "Route through Jewel Beach's wide-open sand dunes instead of hard cover during a mid-game rotation." },
+      { id: "br-20", category: "BR", tag: "Detour", title: "Oilworks Detour", text: "Detour the squad past Lyndon Oilworks just to 'check a crate or repair bay' while everyone else is already geared." },
+      { id: "br-21", category: "BR", tag: "AI Agro", title: "MASTIFF Aggro", text: "Shoot or provoke a MASTIFF robot dog inside Defense Nexus/complexes while teammates are trying to hold a silent angle." },
+      { id: "br-22", category: "BR", tag: "Comms", title: "Wrong Side Call", text: "Call out the cramped, uphill, or exposed side of the closing ring as 'the safe rotation.'" },
+      { id: "br-23", category: "BR", tag: "Stealth", title: "Breached Doors", text: "Smash open windows or kick doors loudly in the building your squad is trying to hold quietly before an ambush." },
+      { id: "br-24", category: "BR", tag: "Audio Bait", title: "Warning Shot 'Oops'", text: "Fire 2–3 unsuppressed shots near a quiet building right before rotating ('thought I saw movement!')." },
+      { id: "br-25", category: "BR", tag: "Drop", title: "Break Away Drop", text: "Break away ~200–250m from the Squad Leader during the drop helicopter jump blaming auto-chute or lag." },
+      { id: "br-26", category: "BR", tag: "Drop", title: "Late Chute Drag", text: "Pull your parachute way too high and touch down 15 seconds late at a contested Fort Lyndon POI." },
+      { id: "br-27", category: "BR", tag: "Mission", title: "Antenna Sabotage", text: "During Signal Hack/Decryption, stall aligning the antenna for ~15 seconds claiming the controls feel bugged." },
+      { id: "br-28", category: "BR", tag: "Mission", title: "Marked Neglect", text: "When a teammate gets Marked, take a wide 'flank' instead of helping shoot the tracking devices." },
+      { id: "br-29", category: "BR", tag: "Mission", title: "Split Assets", text: "Ping the furthest High Value Asset point so the squad splits up right as another team pushes." },
+      { id: "br-30", category: "BR", tag: "Gadget", title: "Backwards Cover", text: "Place Deployable Cover or an Assault Ladder awkwardly blocking a doorway or retreat line." },
+      { id: "br-31", category: "BR", tag: "Gadget", title: "Late Trophy", text: "Hold onto your intercept/trophy gadget until AFTER the enemy grenades start landing." },
+      { id: "br-32", category: "BR", tag: "Vehicle", title: "Early Chopper Bail", text: "Jump out of a flying helicopter slightly early claiming you heard a lock-on, forcing everyone to scramble." },
+      { id: "br-33", category: "BR", tag: "Destruction", title: "Crow's Nest Collapse", text: "Dump explosives into multi-story cover until your teammates lose every good head-glitch angle." },
+      { id: "br-34", category: "BR", tag: "Gadget", title: "Bad Incendiary", text: "Toss fire/thermite onto the exact staircase or doorway your own squad needs to retreat through." },
+      { id: "br-35", category: "BR", tag: "POI Bait", title: "Lighthouse Pin", text: "Lead the squad up into Lyndon Point Lighthouse right before the circle forces a brutal exit." },
+      { id: "br-36", category: "BR", tag: "Loot", title: "Reload Bait", text: "Reload both weapons at the doorway right as the push call goes out, forcing a teammate to take first contact solo." },
+
+      // --- GAUNTLET (ALL 8 MISSION TYPES) : 28 ---
+      { id: "gt-01", category: "GAUNTLET", tag: "Circuit", title: "80% Console Bail", text: "Start capturing a Circuit console, then step off around 80% claiming you heard a flank from the side door." },
+      { id: "gt-02", category: "GAUNTLET", tag: "Circuit", title: "Solo Terminal Ego", text: "Ignore the console your squad is pushing and sprint solo toward the most heavily defended enemy console." },
+      { id: "gt-03", category: "GAUNTLET", tag: "Circuit", title: "Unguarded Terminal", text: "Leave a captured Circuit terminal completely unwatched while chasing a meaningless distant kill." },
+      { id: "gt-04", category: "GAUNTLET", tag: "Contract", title: "Bait the Wipe", text: "Push aggressively while 2 teammates are dead instead of anchoring safely—risking the 15-pt squad wipe penalty." },
+      { id: "gt-05", category: "GAUNTLET", tag: "Contract", title: "Defib Denial", text: "Chase a downed enemy finish instead of reviving a downed teammate (both score, only one keeps the squad alive)." },
+      { id: "gt-06", category: "GAUNTLET", tag: "Contract", title: "Final Minute Throw", text: "In the final double-points minute of Contract, take one loud reckless solo push into open crossfire." },
+      { id: "gt-07", category: "GAUNTLET", tag: "Deadlock", title: "Two-Meter Camper", text: "Stand just outside the Deadlock capture zone holding an angle while insisting you're 'watching the pinch.'" },
+      { id: "gt-08", category: "GAUNTLET", tag: "Deadlock", title: "Too-Early Rotate", text: "Pull off an active Deadlock zone 15 seconds early to 'set up next hill' while enemies steal the final ticks." },
+      { id: "gt-09", category: "GAUNTLET", tag: "Deadlock", title: "Bad Smoke Wall", text: "Pop smoke right across your own squad's clearest sightline defending a Deadlock point." },
+      { id: "gt-10", category: "GAUNTLET", tag: "Decryption", title: "Sprint Tax", text: "Grab the Decryption beacon and casually sprint with it—sprinting stops calibration! ('Didn't know sprint pauses it.')" },
+      { id: "gt-11", category: "GAUNTLET", tag: "Decryption", title: "Open Lane Walk", text: "Walk the Decryption beacon through the most exposed outer lane instead of holding safe cover." },
+      { id: "gt-12", category: "GAUNTLET", tag: "Decryption", title: "Hot Potato Drop", text: "Drop the Decryption beacon near a contested doorway in the final 15 seconds blaming a weapon swap." },
+      { id: "gt-13", category: "GAUNTLET", tag: "Extraction", title: "Drive Hoarder", text: "Hold onto 3+ data drives instead of depositing them into the Extraction drone right away." },
+      { id: "gt-14", category: "GAUNTLET", tag: "Extraction", title: "Cooldown Sprint", text: "Sprint straight to an Extraction drone that's clearly on cooldown and linger there exposed with drives." },
+      { id: "gt-15", category: "GAUNTLET", tag: "Extraction", title: "Wrong Console Camp", text: "Hold the heavily contested terminal while the other Extraction terminal sits wide open." },
+      { id: "gt-16", category: "GAUNTLET", tag: "Heist", title: "Mid-Map Parade", text: "Grab the enemy Heist case/objective and take a slow, loud detour through mid-map instead of the safe flank." },
+      { id: "gt-17", category: "GAUNTLET", tag: "Heist", title: "Drop Near Enemy Base", text: "Drop the stolen Heist objective dangerously close to enemy spawn claiming your screen lagged." },
+      { id: "gt-18", category: "GAUNTLET", tag: "Heist", title: "Over-Extended Escort", text: "Push deep into enemy HQ when your squad already has a runner carrying the case back home." },
+      { id: "gt-19", category: "GAUNTLET", tag: "Vendetta", title: "Loud HVT", text: "As the marked HVT in Vendetta, break cover and peek snipers/long lanes instead of playing survival." },
+      { id: "gt-20", category: "GAUNTLET", tag: "Vendetta", title: "HVT Abandon", text: "When a teammate is the marked HVT, casually rotate away to chase a stray kill instead of shielding them." },
+      { id: "gt-21", category: "GAUNTLET", tag: "Vendetta", title: "Double-Time Ego", text: "During Vendetta's final double-points minute, bait an enemy HVT hunt right past your low-HP teammates." },
+      { id: "gt-22", category: "GAUNTLET", tag: "Wreckage", title: "Ticking Fuse Stall", text: "Pick up the ticking Wreckage bomb and stall on a flank until the fuse gets dangerously close to blowing." },
+      { id: "gt-23", category: "GAUNTLET", tag: "Wreckage", title: "Solo Plant Bait", text: "Sprint straight onto an objective with the Wreckage bomb while zero teammates are close enough to cover." },
+      { id: "gt-24", category: "GAUNTLET", tag: "Wreckage", title: "Disarm Hesitation", text: "Hesitate ~5 seconds before disarming an enemy Wreckage bomb, pretending you didn't see the icon." },
+      { id: "gt-25", category: "GAUNTLET", tag: "General", title: "Double-Points Blunder", text: "During the final 60s double-points window of ANY Gauntlet round, burn time swapping guns or gadgets." },
+      { id: "gt-26", category: "GAUNTLET", tag: "General", title: "Scenic Respawn", text: "Take the slowest possible route back from respawn while your squad begs for a body on the point." },
+      { id: "gt-27", category: "GAUNTLET", tag: "General", title: "Vehicle Blockade", text: "Park an ATV/light vehicle awkwardly across a doorway or stair exit teammates use to rotate." },
+      { id: "gt-28", category: "GAUNTLET", tag: "General", title: "Off-Angle Ping", text: "Call 'two pushing left' and drop a ping slightly off the actual door so teammates swivel the wrong way." },
+
+      // --- RAPID ROYALE (VEGAS STRIP & MIRAK VALLEY) : 22 ---
+      { id: "rr-01", category: "RAPID", tag: "Airdrop", title: "Strip Bait Drop", text: "Call the squad straight into an open Vegas Strip airdrop in crossfire without popping smoke first." },
+      { id: "rr-02", category: "RAPID", tag: "Airdrop", title: "Attachment Debate", text: "Linger at an airdrop ~10 seconds too long debating guns while Rapid Royale enemies respawn overhead." },
+      { id: "rr-03", category: "RAPID", tag: "Airdrop", title: "Take & Bail", text: "Snag the best airdrop weapon then immediately break off solo to 'test it' from an exposed corner." },
+      { id: "rr-04", category: "RAPID", tag: "Fast Ring", title: "Side-Building Greed", text: "Duck into a side building just as the ultra-fast Ring of Fire moves, forcing a panicked gas sprint." },
+      { id: "rr-05", category: "RAPID", tag: "Fast Ring", title: "One-Exit Trap", text: "Lead the squad up an upper floor with only one exit/zipline right as the circle slams shut." },
+      { id: "rr-06", category: "RAPID", tag: "Redeploy", title: "Split Chute", text: "After a redeploy, parachute to the opposite block from your squad blaming circle shift confusion." },
+      { id: "rr-07", category: "RAPID", tag: "Redeploy", title: "Wasted Anchor", text: "Refuse to play safe behind cover while teammates are waiting on redeploy timers—push a loud 1v3." },
+      { id: "rr-08", category: "RAPID", tag: "Redeploy", title: "Glass-Cannon Drop", text: "Land directly on a live gunfight off redeploy claiming 'he was literally one shot!'" },
+      { id: "rr-09", category: "RAPID", tag: "Mirak", title: "Open Valley Sprint", text: "Call a rotation straight across Mirak Valley's most exposed open sightlines instead of wrapping cover." },
+      { id: "rr-10", category: "RAPID", tag: "Mirak", title: "Sniper Magnet", text: "Take potshots at a distant vehicle or sniper in Mirak Valley to drag third parties onto your building." },
+      { id: "rr-11", category: "RAPID", tag: "Vegas", title: "Strip Demolition", text: "Blow out the neon signage, planters, or last intact pillar your squad is using for cover on Vegas Strip." },
+      { id: "rr-12", category: "RAPID", tag: "Vegas", title: "Unstable Breach", text: "Breach an exterior wall on your own building while your squad is holding the stairs inside." },
+      { id: "rr-13", category: "RAPID", tag: "Destruction", title: "Smoke the Safe Room", text: "Pop smoke inside your own cramped room right as SMG/shotgun rushers push in." },
+      { id: "rr-14", category: "RAPID", tag: "Loot", title: "Rapid Plate Hoard", text: "Refuse to drop spare plates during back-to-back fights claiming you just popped your last one." },
+      { id: "rr-15", category: "RAPID", tag: "Comms", title: "False One-Shot", text: "Call 'one shot below!' on a guy whose armor plates aren't even cracked." },
+      { id: "rr-16", category: "RAPID", tag: "Intel", title: "Steal the Shakedown", text: "Thirst a downed enemy right before a teammate pings 'melee him for squad reveal!'" },
+      { id: "rr-17", category: "RAPID", tag: "Vehicle", title: "Honk & Seek", text: "Hop in an ATV/light vehicle across open lanes and draw attention instead of moving quietly." },
+      { id: "rr-18", category: "RAPID", tag: "Vehicle", title: "Burning Cover", text: "Park a heavily damaged/smoking vehicle right beside the wall your squad is using as hard cover." },
+      { id: "rr-19", category: "RAPID", tag: "Gadget", title: "Loud Decoy Neighbor", text: "Drop a decoy or tripwire right next to a teammate's crouch angle so attention snaps to them." },
+      { id: "rr-20", category: "RAPID", tag: "Gadget", title: "Late Swap", text: "Drop your promised support/defib role right before a key push claiming you misclicked your loadout." },
+      { id: "rr-21", category: "RAPID", tag: "Tactics", title: "Drop High Ground", text: "Give up the best final-circle rooftop to 'check the alley for extra plates.'" },
+      { id: "rr-22", category: "RAPID", tag: "Tactics", title: "Silent Flank", text: "Slip out of the squad's building without saying a word until you're already 80m away in a fight." },
+
+      // --- UNTHINKABLE // WILDCARD : 16 ---
+      { id: "un-01", category: "UNTHINKABLE", tag: "PURE FREEFORM", title: "Do Whatever You Want", text: "Pure freedom. Zero script. Pull off ANY wild, creative, or hilarious sabotage you invent (obeying anti-grief rules: no ring suicide or AFK). Log your stunt in the Secret Plan Log before Reveal!" },
+      { id: "un-02", category: "UNTHINKABLE", tag: "Mind Games", title: "Gaslight an Innocent", text: "Pick one Loyalist before drop. Act totally clean yourself, drop tiny doubts about their calls all match, and calmly steer the vote onto them." },
+      { id: "un-03", category: "UNTHINKABLE", tag: "Mind Games", title: "Swap Identities", text: "Copy a specific teammate's weapon style, class, and favorite callouts while pulling one slick sabotage beside them." },
+      { id: "un-04", category: "UNTHINKABLE", tag: "Mind Games", title: "The Fake Hero", text: "Play like an absolute MVP for the first 75% of the match so nobody suspects you—then orchestrate one devastating, believable final-circle fumble." },
+      { id: "un-05", category: "UNTHINKABLE", tag: "Stealth", title: "Silent Assassin", text: "Say zero complaints and sound overly upbeat ('great call bro!') while quietly making every single rotation 10% worse." },
+      { id: "un-06", category: "UNTHINKABLE", tag: "Mind Games", title: "Double Agent", text: "Openly confess a tiny, harmless mistake right when it happens ('awful park, my bad!') to sound too honest to be the Mole—while setting up a huge play." },
+      { id: "un-07", category: "UNTHINKABLE", tag: "Excuse", title: "Blame the Audio", text: "Blame every single sketchy move on 'weird footsteps,' 'desync,' or 'packet loss' with total deadpan confidence." },
+      { id: "un-08", category: "UNTHINKABLE", tag: "Meta", title: "Fake Flaw Card", text: "Casually mimic a harmless Flaw Card (like Loot Goblin or No Pings) so the squad shrugs off your sabotage as a Loyalist quirk." },
+      { id: "un-09", category: "UNTHINKABLE", tag: "Chaos", title: "Vehicle Stunt", text: "Pull off one completely unscripted, chaotic vehicle stunt (early chopper bail, roadblock, golf cart ambush) that derails momentum." },
+      { id: "un-10", category: "UNTHINKABLE", tag: "Chaos", title: "Demolition Artist", text: "Wait for a tense hold and creatively reshape the whole building with explosives so nobody recognizes their own cover." },
+      { id: "un-11", category: "UNTHINKABLE", tag: "Meta", title: "Reverse Psychology", text: "Joke 'imagine if I'm the Mole right now' in the first 2 minutes, laugh it off, and then play cleanly until the real dagger." },
+      { id: "un-12", category: "UNTHINKABLE", tag: "Meta", title: "Chaos Conductor", text: "Don't throw directly—use pure voice-chat confidence to convince your teammates to take the riskiest drops and fights themselves." },
+      { id: "un-13", category: "UNTHINKABLE", tag: "Mind Games", title: "The Self-Report", text: "Drop one vague hint mid-match ('someone should check our ammo drops honestly') to scatter paranoia across all three Loyalists." },
+      { id: "un-14", category: "UNTHINKABLE", tag: "Chaos", title: "Rule Breaker (Soft)", text: "Break one unspoken squad rule at the most dramatic cinematic moment of the match." },
+      { id: "un-15", category: "UNTHINKABLE", tag: "Meta", title: "Copycat Contract", text: "Recycle a sabotage inspired by a previous match or a teammate's biggest pet peeve—with a twist." },
+      { id: "un-16", category: "UNTHINKABLE", tag: "PURE FREEFORM", title: "Dealer's Choice (No Limits)", text: "Throw out the script completely (except anti-grief rules). Bonus personal goal: make at least one friend laugh out loud during the Reveal!" },
+
+      // --- INNOCENT FLAW CARDS : 28 ---
+      { id: "fl-01", category: "FLAW", tag: "Flaw", title: "Loot Goblin", text: "Try to hold the highest-rarity primary or max spare plates before top 10. Stall a few extra seconds checking crates." },
+      { id: "fl-02", category: "FLAW", tag: "Flaw", title: "Siren Chaser", text: "Strongly push to check out one Redeploy Siren or accept one aggressive Counter Mission this match." },
+      { id: "fl-03", category: "FLAW", tag: "Flaw", title: "Tactical Quiet", text: "Don't use the enemy ping wheel for a 3-minute stretch mid-match (voice callouts only!)." },
+      { id: "fl-04", category: "FLAW", tag: "Flaw", title: "Plate Hoarder", text: "Hesitate before sharing your last spare armor plate unless someone asks firmly." },
+      { id: "fl-05", category: "FLAW", tag: "Flaw", title: "No Shakedowns", text: "Avoid melee shakedown reveals this match—finish downed enemies with guns instead." },
+      { id: "fl-06", category: "FLAW", tag: "Flaw", title: "Lone Flanker", text: "Take one wide solo flank (40m+ off the squad) during a fight without explaining much first." },
+      { id: "fl-07", category: "FLAW", tag: "Flaw", title: "Late Rotator", text: "Always be the last teammate to leave a cleared building when the circle moves." },
+      { id: "fl-08", category: "FLAW", tag: "Flaw", title: "Cover Remodeler", text: "Break at least one intact window, door, or wall near your squad just to 'get a better angle.'" },
+      { id: "fl-09", category: "FLAW", tag: "Flaw", title: "Over-Reviver", text: "Always volunteer for risky downed revives first—even when someone yells to wait." },
+      { id: "fl-10", category: "FLAW", tag: "Flaw", title: "Crate Addict", text: "Open at least 3 extra crates after teammates start calling the next rotation." },
+      { id: "fl-11", category: "FLAW", tag: "Flaw", title: "High-Ground Obsessed", text: "Constantly argue for rooftops, ridges, towers, or upper floors on every rotation." },
+      { id: "fl-12", category: "FLAW", tag: "Flaw", title: "Vehicle Hoarder", text: "Insist on grabbing/keeping a vehicle nearby even when the squad says to go on foot." },
+      { id: "fl-13", category: "FLAW", tag: "Flaw", title: "Recon Tourist", text: "Pause for ~20–30 seconds scanning distant ridges with a scope or drone during mid-game." },
+      { id: "fl-14", category: "FLAW", tag: "Flaw", title: "Doorway Engineer", text: "Close doors behind the squad or drop Deployable Cover even when nobody asked." },
+      { id: "fl-15", category: "FLAW", tag: "Flaw", title: "Early Anchor", text: "Trail ~25m behind the squad on rotations claiming you're 'watching the backdoor pinch.'" },
+      { id: "fl-16", category: "FLAW", tag: "Flaw", title: "Smoke Enthusiast", text: "Pop smoke slightly early when crossing open ground even if teammates hold sightlines." },
+      { id: "fl-17", category: "FLAW", tag: "Flaw", title: "Crate Skeptic", text: "Refuse to stand anywhere near incoming Supply Drops and tell everyone to spread out." },
+      { id: "fl-18", category: "FLAW", tag: "Flaw", title: "Repair Man", text: "Ping every vehicle repair bay you spot and slow down to inspect nearby vehicles." },
+      { id: "fl-19", category: "FLAW", tag: "Flaw", title: "Compass Only", text: "For 2 minutes mid-match, use vague compass directions ('north-ish / by the rocks') instead of pings." },
+      { id: "fl-20", category: "FLAW", tag: "Flaw", title: "Attachment Nerd", text: "Spend an extra ~8–10 seconds comparing ground loot attachments at least twice." },
+      { id: "fl-21", category: "FLAW", tag: "Flaw", title: "Anti-Tank Hero", text: "Stop and ping or shoot at ANY enemy vehicle or chopper you hear." },
+      { id: "fl-22", category: "FLAW", tag: "Flaw", title: "Utility Hoarder", text: "Try to save max throwables and avoid wasting smokes/frags unless guaranteed." },
+      { id: "fl-23", category: "FLAW", tag: "Flaw", title: "Edge Runner", text: "Hug the outer rim of the Ring of Fire instead of cutting straight through mid-zone." },
+      { id: "fl-24", category: "FLAW", tag: "Flaw", title: "Acoustic Paranoid", text: "Randomly stop and crouch-walk inside buildings claiming 'wait, I think I heard steps.'" },
+      { id: "fl-25", category: "FLAW", tag: "Flaw", title: "Speed Demon", text: "Push out of cleared zones 5 seconds before everyone else finishes looting." },
+      { id: "fl-26", category: "FLAW", tag: "Flaw", title: "Destructo Curious", text: "Test/shoot at least one random barrel or destructible wall when no enemies are right next to you." },
+      { id: "fl-27", category: "FLAW", tag: "Flaw", title: "Objective Nag", text: "Repeatedly remind the squad to grab missions, consoles, or drives during quiet looting." },
+      { id: "fl-28", category: "FLAW", tag: "Flaw", title: "Silent Closer", text: "Say 'I'm good / all fine' the first time a teammate asks if you need plates or ammo." }
+    ];
+
+    /* ============================================================
+       STATE & UTILITIES
+       ============================================================ */
+    const ROOM_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // excludes O,0,I,1
+    const LS_PREFIX = "redsec_moleops_v3_";
+
+    const state = {
+      activeTab: "live", // 'live' | 'local' | 'board' | 'vault'
+      fbReady: false,
+      fbError: null,
+      fbMod: null, // { app, auth, db, ...firestore fns }
+      authUid: null,
+      unsubRoom: null,
+      unsubSecret: null,
+      unsubVote: null,
+      unsubCustom: null,
+
+      // Live Room State
+      roomCode: "",
+      joinInput: "",
+      room: null,
+      mySecret: null,
+      myVote: null,
+      roomCustomCards: [],
+      revealedSecrets: [],
+      revealedVotes: [],
+      revealLoadedForRound: 0,
+
+      // Local / Offline UI State
+      decrypted: false,
+      draftName: (window.DEFAULT_SQUAD && window.DEFAULT_SQUAD[0]) || "GalaxyAI",
+      localPlayers: (window.DEFAULT_SQUAD || ["GalaxyAI", "ToxiiAI", "STRANGEAI", "HK002"]).slice(0, 4),
+      localMode: "ALL",
+      localSettings: { includeUnthinkable: true, includeFlaws: true, noRepeat: true, sfxEnabled: true },
+      localUsedIds: [],
+      localCustomCards: JSON.parse(localStorage.getItem(LS_PREFIX + "customCards") || "[]"),
+      localDisabledIds: JSON.parse(localStorage.getItem(LS_PREFIX + "disabledIds") || "[]"),
+      localLeaderboard: JSON.parse(localStorage.getItem(LS_PREFIX + "leaderboard") || "{}"),
+      localHistory: JSON.parse(localStorage.getItem(LS_PREFIX + "history") || "[]"),
+
+      // Pass & Play Round State
+      localRound: null, // { roundNumber, phase, moleIdx, secrets[], votes{}, matchStartedAt, debateEndsAt, suspicionEndsAt, squadWon, contractsDone, top3{}, bonus{}, saved }
+      ppActiveIdx: 0, // which player is currently holding the phone
+
+      // Reveal scoring draft (host controls)
+      scoreDraft: { squadWon: false, contractsDone: 0, top3: {}, bonus: {}, syncedForRound: 0 },
+
+      // Vault filters
+      vaultSearch: "",
+      vaultCat: "ALL",
+      timersInterval: null,
+      lastBeepSec: -1,
+      lastSuspBeepSec: -1
+    };
+
+    // Audio synthesizer
+    let audioCtx = null;
+    function sfx(type) {
+      const enabled = state.activeTab === "live" && state.room ? state.room.settings?.sfxEnabled : state.localSettings.sfxEnabled;
+      if (!enabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        if (type === "decrypt") {
+          osc.type = "triangle"; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(980, now + 0.14);
+          gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now); osc.stop(now + 0.17);
+        } else if (type === "click") {
+          osc.type = "square"; osc.frequency.setValueAtTime(420, now);
+          gain.gain.setValueAtTime(0.04, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now); osc.stop(now + 0.06);
+        } else if (type === "tick") {
+          osc.type = "sine"; osc.frequency.setValueAtTime(860, now);
+          gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now); osc.stop(now + 0.08);
+        } else if (type === "buzz") {
+          osc.type = "sawtooth"; osc.frequency.setValueAtTime(160, now); osc.frequency.linearRampToValueAtTime(110, now + 0.35);
+          gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.start(now); osc.stop(now + 0.4);
+        } else if (type === "reveal") {
+          osc.type = "sawtooth"; osc.frequency.setValueAtTime(92, now); osc.frequency.exponentialRampToValueAtTime(46, now + 0.55);
+          gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+          osc.start(now); osc.stop(now + 0.62);
+        }
+      } catch (e) {}
+    }
+
+    function toast(msg) {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.25s"; setTimeout(() => el.remove(), 260); }, 2600);
+    }
+
+    function copyText(text, label = "Copied!") {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => toast(label)).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+    function fallbackCopy(text, label) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast(label); } catch { toast("Copy failed — select manually"); }
+      ta.remove();
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function genRoomCode() {
+      let c = "";
+      for (let i = 0; i < 4; i++) c += ROOM_CHARS[Math.floor(Math.random() * ROOM_CHARS.length)];
+      return c;
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function fmtMMSS(ms) {
+      const total = Math.max(0, Math.floor(ms / 1000));
+      const m = String(Math.floor(total / 60)).padStart(2, "0");
+      const s = String(total % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function isFirebaseConfigured() {
+      const c = window.FIREBASE_CONFIG;
+      if (!c || typeof c !== "object") return false;
+      if (!c.apiKey || !c.projectId) return false;
+      if (String(c.apiKey).includes("PASTE_") || String(c.projectId).includes("PASTE_")) return false;
+      return true;
+    }
+
+    function saveLocalMeta() {
+      localStorage.setItem(LS_PREFIX + "customCards", JSON.stringify(state.localCustomCards));
+      localStorage.setItem(LS_PREFIX + "disabledIds", JSON.stringify(state.localDisabledIds));
+      localStorage.setItem(LS_PREFIX + "leaderboard", JSON.stringify(state.localLeaderboard));
+      localStorage.setItem(LS_PREFIX + "history", JSON.stringify(state.localHistory));
+    }
+
+    function getAllCards(includeRoomCustom = false) {
+      const base = BUILTIN_CARDS.slice();
+      const extra = includeRoomCustom ? state.roomCustomCards : state.localCustomCards;
+      const merged = [...base, ...extra.filter(c => c && c.enabled !== false)];
+      return merged.filter(c => !state.localDisabledIds.includes(c.id));
+    }
+
+    function pickFromDeck(pool, count, usedIds, noRepeat) {
+      let avail = noRepeat ? pool.filter(c => !usedIds.includes(c.id)) : pool.slice();
+      if (avail.length < count) {
+        avail = pool.slice();
+      }
+      const chosen = shuffle(avail).slice(0, count);
+      const nextUsed = noRepeat ? [...new Set([...usedIds, ...chosen.map(c => c.id)])] : usedIds.slice();
+      return { chosen, nextUsed };
+    }
+
+    function buildRoundDeal({ players, mode, settings, usedCardIds, includeRoomCustom }) {
+      const pool = getAllCards(includeRoomCustom);
+      const sabPool = mode === "ALL"
+        ? pool.filter(c => ["BR", "GAUNTLET", "RAPID"].includes(c.category))
+        : pool.filter(c => c.category === mode);
+      const unthinkPool = pool.filter(c => c.category === "UNTHINKABLE");
+      const flawPool = pool.filter(c => c.category === "FLAW");
+
+      const moleIdx = Math.floor(Math.random() * players.length);
+      let nextUsed = (usedCardIds || []).slice();
+
+      const sabPick = pickFromDeck(sabPool, 3, nextUsed, settings.noRepeat);
+      const moleContracts = sabPick.chosen.map(({ id, category, tag, title, text }) => ({ id, category, tag, title, text }));
+      nextUsed = sabPick.nextUsed;
+
+      let unthinkableCard = null;
+      if (settings.includeUnthinkable && unthinkPool.length > 0) {
+        const uPick = pickFromDeck(unthinkPool, 1, nextUsed, settings.noRepeat);
+        unthinkableCard = uPick.chosen[0] ? (({ id, category, tag, title, text }) => ({ id, category, tag, title, text }))(uPick.chosen[0]) : null;
+        nextUsed = uPick.nextUsed;
+      }
+
+      const loyalistCount = Math.max(0, players.length - 1);
+      let flaws = [];
+      if (settings.includeFlaws && flawPool.length > 0 && loyalistCount > 0) {
+        const fPick = pickFromDeck(flawPool, loyalistCount, nextUsed, settings.noRepeat);
+        flaws = fPick.chosen.map(({ id, category, tag, title, text }) => ({ id, category, tag, title, text }));
+        nextUsed = fPick.nextUsed;
+      }
+
+      let fIdx = 0;
+      const secrets = players.map((p, i) => {
+        const isMole = i === moleIdx;
+        return {
+          uid: p.uid,
+          name: p.name,
+          role: isMole ? "MOLE" : "LOYALIST",
+          contracts: isMole ? moleContracts : [],
+          unthinkableCard: isMole ? unthinkableCard : null,
+          flawCard: isMole ? null : (flaws[fIdx++] || null),
+          secretPlan: "",
+          completedContractIds: [],
+          flawDone: false,
+          updatedAt: Date.now()
+        };
+      });
+
+      return { moleIdx, secrets, nextUsed };
+    }
+
+    /* ============================================================
+       FIREBASE v13.5.1 DYNAMIC ESM LOADER & ANONYMOUS AUTH
+       ============================================================ */
+    function updateConnBadge() {
+      const badge = document.getElementById("connBadge");
+      const text = document.getElementById("connText");
+      if (state.fbReady && state.authUid) {
+        badge.className = "conn-badge live";
+        text.textContent = `CLOUD LIVE • UID: ${state.authUid.slice(0, 4)}`;
+      } else if (state.fbError) {
+        badge.className = "conn-badge error";
+        text.textContent = "AUTH ERROR • RETRY";
+      } else {
+        badge.className = "conn-badge local";
+        text.textContent = "LOCAL ONLY • PASTE FIREBASE CONFIG";
+      }
+    }
+
+    async function initFirebaseIfConfigured() {
+      if (!isFirebaseConfigured()) {
+        updateConnBadge();
+        return;
+      }
+      try {
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js")
+        ]);
+        const app = appMod.initializeApp(window.FIREBASE_CONFIG);
+        const auth = authMod.getAuth(app);
+        const db = fsMod.getFirestore(app);
+        state.fbMod = { app, auth, db, ...fsMod, ...authMod };
+
+        authMod.onAuthStateChanged(auth, async (user) => {
+          if (user) {
+            state.authUid = user.uid;
+            state.fbReady = true;
+            state.fbError = null;
+            updateConnBadge();
+            render();
+            // Auto-reconnect last room if no explicit ?room= override
+            const last = localStorage.getItem(LS_PREFIX + "lastRoom");
+            if (last && !state.roomCode && state.activeTab === "live") {
+              attachRoom(last, true);
+            }
+          } else {
+            try {
+              await authMod.signInAnonymously(auth);
+            } catch (err) {
+              state.fbError = err.message || "Anonymous sign-in failed";
+              state.fbReady = false;
+              updateConnBadge();
+              render();
+            }
+          }
+        });
+      } catch (err) {
+        state.fbError = err.message || "Firebase SDK load failed";
+        state.fbReady = false;
+        updateConnBadge();
+        render();
+      }
+    }
+
+    function detachRoomListeners() {
+      if (state.unsubRoom) { state.unsubRoom(); state.unsubRoom = null; }
+      if (state.unsubSecret) { state.unsubSecret(); state.unsubSecret = null; }
+      if (state.unsubVote) { state.unsubVote(); state.unsubVote = null; }
+      if (state.unsubCustom) { state.unsubCustom(); state.unsubCustom = null; }
+    }
+
+    async function createLiveRoom() {
+      if (!state.fbReady || !state.authUid) { toast("Configure Firebase first — or use Pass & Play."); return; }
+      const name = (state.draftName || "").trim().slice(0, 24) || "Operative";
+      const { db, doc, setDoc } = state.fbMod;
+      const code = genRoomCode();
+      const myUid = state.authUid;
+      const roomData = {
+        roomCode: code,
+        hostUid: myUid,
+        phase: "lobby",
+        roundNumber: 0,
+        memberUids: [myUid],
+        players: {
+          [myUid]: { uid: myUid, name, slotIndex: 0, ready: true, joinedAt: Date.now() }
+        },
+        votesSubmitted: {},
+        mode: state.localMode,
+        settings: { ...state.localSettings },
+        matchStartedAt: null,
+        suspicionEndsAt: null,
+        debateEndsAt: null,
+        usedCardIds: [],
+        leaderboard: {},
+        history: [],
+        savedRoundNumber: 0,
+        updatedAt: Date.now()
+      };
+      try {
+        await setDoc(doc(db, "rooms", code), roomData);
+        localStorage.setItem(LS_PREFIX + "lastRoom", code);
+        sfx("click");
+        toast(`Room ${code} created!`);
+        attachRoom(code);
+      } catch (err) {
+        toast("Create failed: " + err.message);
+      }
+    }
+
+    async function joinLiveRoom(codeOverride) {
+      if (!state.fbReady || !state.authUid) { toast("Configure Firebase first — or use Pass & Play."); return; }
+      const code = (codeOverride || state.joinInput || "").trim().toUpperCase();
+      if (!/^[A-Z0-9]{4}$/.test(code)) { toast("Enter a 4-character room code."); return; }
+      const name = (state.draftName || "").trim().slice(0, 24) || "Operative";
+      const { db, doc, getDoc, updateDoc, arrayUnion } = state.fbMod;
+      const myUid = state.authUid;
+      try {
+        const ref = doc(db, "rooms", code);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) { toast(`Room ${code} not found.`); return; }
+        const data = snap.data();
+        if (!data.memberUids.includes(myUid)) {
+          if (data.memberUids.length >= 4) { toast("Room is full (4/4 players)."); return; }
+          if (data.phase !== "lobby") { toast("Round in progress — wait for lobby."); return; }
+          const usedSlots = Object.values(data.players || {}).map(p => p.slotIndex);
+          let slotIndex = 0;
+          while (usedSlots.includes(slotIndex) && slotIndex < 4) slotIndex++;
+          await updateDoc(ref, {
+            memberUids: arrayUnion(myUid),
+            [`players.${myUid}`]: { uid: myUid, name, slotIndex, ready: true, joinedAt: Date.now() },
+            updatedAt: Date.now()
+          });
+        }
+        localStorage.setItem(LS_PREFIX + "lastRoom", code);
+        sfx("click");
+        toast(`Joined Room ${code}`);
+        attachRoom(code);
+      } catch (err) {
+        toast("Join failed: " + err.message);
+      }
+    }
+
+    function attachRoom(code, silent = false) {
+      detachRoomListeners();
+      const { db, doc, collection, onSnapshot, getDocs } = state.fbMod;
+      state.roomCode = code;
+      state.decrypted = false;
+      state.revealLoadedForRound = 0;
+      state.revealedSecrets = [];
+      state.revealedVotes = [];
+
+      state.unsubRoom = onSnapshot(doc(db, "rooms", code), async (snap) => {
+        if (!snap.exists()) {
+          if (!silent) toast("Room no longer exists.");
+          leaveLiveRoom();
+          return;
+        }
+        const prevPhase = state.room?.phase;
+        const prevRound = state.room?.roundNumber;
+        state.room = snap.data();
+
+        // Reset privacy curtain when a new round starts
+        if (state.room.phase === "briefing" && (prevRound !== state.room.roundNumber || prevPhase === "lobby")) {
+          state.decrypted = false;
+          state.revealedSecrets = [];
+          state.revealedVotes = [];
+          state.revealLoadedForRound = 0;
+        }
+
+        // Only fetch full secrets & votes collections ONCE phase === 'reveal'
+        if (state.room.phase === "reveal" && state.revealLoadedForRound !== state.room.roundNumber) {
+          state.revealLoadedForRound = state.room.roundNumber;
+          if (prevPhase !== "reveal") sfx("reveal");
+          try {
+            const [sSnap, vSnap] = await Promise.all([
+              getDocs(collection(db, "rooms", code, "secrets")),
+              getDocs(collection(db, "rooms", code, "votes"))
+            ]);
+            state.revealedSecrets = sSnap.docs.map(d => d.data());
+            state.revealedVotes = vSnap.docs.map(d => d.data());
+            syncScoreDraftFromReveal();
+          } catch (err) {
+            toast("Reveal fetch error: " + err.message);
+          }
+        }
+        render();
+      }, (err) => {
+        if (!silent) toast("Room sync error: " + err.message);
+      });
+
+      // Strictly subscribe ONLY to our OWN secret doc
+      state.unsubSecret = onSnapshot(doc(db, "rooms", code, "secrets", state.authUid), (snap) => {
+        state.mySecret = snap.exists() ? snap.data() : null;
+        render();
+      });
+
+      // Strictly subscribe ONLY to our OWN vote doc
+      state.unsubVote = onSnapshot(doc(db, "rooms", code, "votes", state.authUid), (snap) => {
+        state.myVote = snap.exists() ? snap.data() : null;
+        render();
+      });
+
+      // Shared room custom cards
+      state.unsubCustom = onSnapshot(collection(db, "rooms", code, "customCards"), (snap) => {
+        state.roomCustomCards = snap.docs.map(d => d.data());
+        render();
+      });
+    }
+
+    function leaveLiveRoom() {
+      detachRoomListeners();
+      state.roomCode = "";
+      state.room = null;
+      state.mySecret = null;
+      state.myVote = null;
+      state.roomCustomCards = [];
+      state.revealedSecrets = [];
+      state.revealedVotes = [];
+      state.revealLoadedForRound = 0;
+      localStorage.removeItem(LS_PREFIX + "lastRoom");
+      render();
+    }
+
+    async function hostUpdateRoom(patch) {
+      if (!state.room || state.room.hostUid !== state.authUid) return;
+      const { db, doc, updateDoc } = state.fbMod;
+      await updateDoc(doc(db, "rooms", state.roomCode), { ...patch, updatedAt: Date.now() });
+    }
+
+    async function dealLiveRound() {
+      const r = state.room;
+      if (!r || r.hostUid !== state.authUid) return;
+      const playerList = Object.values(r.players || {}).sort((a, b) => a.slotIndex - b.slotIndex);
+      if (playerList.length < 2) { toast("Need at least 2 players (4 ideal)."); return; }
+
+      const nextRound = (r.roundNumber || 0) + 1;
+      const { secrets, nextUsed } = buildRoundDeal({
+        players: playerList,
+        mode: r.mode,
+        settings: r.settings,
+        usedCardIds: r.usedCardIds || [],
+        includeRoomCustom: true
+      });
+
+      const { db, doc, writeBatch } = state.fbMod;
+      const batch = writeBatch(db);
+      batch.update(doc(db, "rooms", state.roomCode), {
+        phase: "briefing",
+        roundNumber: nextRound,
+        votesSubmitted: {},
+        matchStartedAt: Date.now(),
+        suspicionEndsAt: null,
+        debateEndsAt: null,
+        usedCardIds: nextUsed,
+        updatedAt: Date.now()
+      });
+
+      secrets.forEach(sec => {
+        batch.set(doc(db, "rooms", state.roomCode, "secrets", sec.uid), {
+          ...sec,
+          roundNumber: nextRound
+        });
+      });
+
+      // Clear prior vote docs
+      (r.memberUids || []).forEach(uid => {
+        batch.delete(doc(db, "rooms", state.roomCode, "votes", uid));
+      });
+
+      try {
+        await batch.commit();
+        sfx("decrypt");
+        toast(`Round ${nextRound} dealt!`);
+      } catch (err) {
+        toast("Deal failed: " + err.message);
+      }
+    }
+
+    async function kickLivePlayer(targetUid) {
+      const r = state.room;
+      if (!r || r.hostUid !== state.authUid || targetUid === state.authUid) return;
+      const { db, doc, updateDoc, deleteField, arrayRemove } = state.fbMod;
+      try {
+        await updateDoc(doc(db, "rooms", state.roomCode), {
+          memberUids: arrayRemove(targetUid),
+          [`players.${targetUid}`]: deleteField(),
+          updatedAt: Date.now()
+        });
+        toast("Slot freed.");
+      } catch (err) { toast("Kick failed: " + err.message); }
+    }
+
+    async function transferHost(targetUid) {
+      const r = state.room;
+      if (!r || r.hostUid !== state.authUid || targetUid === state.authUid) return;
+      try {
+        await hostUpdateRoom({ hostUid: targetUid });
+        toast("Host transferred!");
+      } catch (err) { toast("Transfer failed: " + err.message); }
+    }
+
+    async function updateMySecretPatch(patch) {
+      if (!state.mySecret || !state.room) return;
+      const allowedPhase = ["briefing", "debate", "voting"].includes(state.room.phase);
+      if (!allowedPhase) return;
+      const { db, doc, updateDoc } = state.fbMod;
+      try {
+        await updateDoc(doc(db, "rooms", state.roomCode, "secrets", state.authUid), {
+          ...patch,
+          updatedAt: Date.now()
+        });
+      } catch (err) { toast("Save failed: " + err.message); }
+    }
+
+    async function submitLiveVote(targetUid) {
+      const r = state.room;
+      if (!r || !["debate", "voting"].includes(r.phase) || targetUid === state.authUid) return;
+      const myP = r.players[state.authUid];
+      const tgtP = r.players[targetUid];
+      if (!myP || !tgtP) return;
+      const { db, doc, setDoc, updateDoc } = state.fbMod;
+      try {
+        await setDoc(doc(db, "rooms", state.roomCode, "votes", state.authUid), {
+          voterUid: state.authUid,
+          voterName: myP.name,
+          targetUid: tgtP.uid,
+          targetName: tgtP.name,
+          roundNumber: r.roundNumber,
+          submittedAt: Date.now()
+        });
+        await updateDoc(doc(db, "rooms", state.roomCode), {
+          [`votesSubmitted.${state.authUid}`]: true,
+          updatedAt: Date.now()
+        });
+        sfx("click");
+        toast(`Vote locked: ${tgtP.name}`);
+      } catch (err) {
+        toast("Vote failed: " + err.message);
+      }
+    }
+
+    /* ============================================================
+       SCORING ENGINE (SHARED LIVE & PASS & PLAY)
+       ============================================================ */
+    function getRevealComputation(secrets, votes, draft) {
+      const mole = secrets.find(s => s.role === "MOLE");
+      const loyalists = secrets.filter(s => s.role !== "MOLE");
+      const tally = {};
+      secrets.forEach(s => tally[s.uid] = 0);
+      votes.forEach(v => { if (tally[v.targetUid] !== undefined) tally[v.targetUid]++; });
+
+      let maxVotes = 0;
+      let topUids = [];
+      Object.entries(tally).forEach(([uid, cnt]) => {
+        if (cnt > maxVotes) { maxVotes = cnt; topUids = [uid]; }
+        else if (cnt === maxVotes && cnt > 0) { topUids.push(uid); }
+      });
+
+      const hasMajority = maxVotes > 0 && topUids.length === 1;
+      const moleCaught = Boolean(mole && hasMajority && topUids[0] === mole.uid);
+      const outcomeLabel = draft.squadWon
+        ? "SQUAD WON (MOLE GETS 0)"
+        : (moleCaught ? "MOLE CAUGHT" : (hasMajority ? "WRONG VOTE — MOLE ESCAPED" : "NO MAJORITY — MOLE ESCAPED"));
+
+      const points = {};
+      secrets.forEach(s => {
+        let pts = 0;
+        const myVote = votes.find(v => v.voterUid === s.uid);
+        if (s.role === "MOLE") {
+          if (!draft.squadWon) {
+            if (draft.contractsDone >= 2 && !moleCaught) pts += 4;
+            else if (draft.contractsDone >= 2 && moleCaught) pts += 1;
+          }
+        } else {
+          if (draft.squadWon) pts += 3;
+          else if (moleCaught && myVote && mole && myVote.targetUid === mole.uid) pts += 2;
+          if (draft.top3?.[s.uid]) pts += 1;
+        }
+        pts += Number(draft.bonus?.[s.uid] || 0);
+        points[s.uid] = pts;
+      });
+
+      return { mole, loyalists, tally, moleCaught, hasMajority, outcomeLabel, points };
+    }
+
+    function syncScoreDraftFromReveal() {
+      const secrets = state.activeTab === "live" ? state.revealedSecrets : (state.localRound?.secrets || []);
+      const roundNum = state.activeTab === "live" ? (state.room?.roundNumber || 0) : (state.localRound?.roundNumber || 0);
+      if (state.scoreDraft.syncedForRound === roundNum) return;
+      const mole = secrets.find(s => s.role === "MOLE");
+      state.scoreDraft = {
+        squadWon: false,
+        contractsDone: mole ? (mole.completedContractIds || []).length : 0,
+        top3: {},
+        bonus: {},
+        syncedForRound: roundNum
+      };
+    }
+
+    async function saveLiveRoundToLeaderboard() {
+      const r = state.room;
+      if (!r || r.hostUid !== state.authUid) return;
+      if (r.savedRoundNumber === r.roundNumber) { toast("Round already saved!"); return; }
+      const comp = getRevealComputation(state.revealedSecrets, state.revealedVotes, state.scoreDraft);
+      const lb = JSON.parse(JSON.stringify(r.leaderboard || {}));
+
+      state.revealedSecrets.forEach(s => {
+        if (!lb[s.name]) lb[s.name] = { name: s.name, pts: 0, moleWins: 0, moleCaught: 0, roundsPlayed: 0 };
+        lb[s.name].pts += comp.points[s.uid] || 0;
+        lb[s.name].roundsPlayed += 1;
+        if (s.role === "MOLE") {
+          if (!state.scoreDraft.squadWon && comp.moleCaught) lb[s.name].moleCaught += 1;
+          else if (!state.scoreDraft.squadWon && !comp.moleCaught && state.scoreDraft.contractsDone >= 2) lb[s.name].moleWins += 1;
+        }
+      });
+
+      const entry = {
+        roundNumber: r.roundNumber,
+        mode: r.mode,
+        moleName: comp.mole ? comp.mole.name : "?",
+        outcome: comp.outcomeLabel,
+        contractsVerified: state.scoreDraft.contractsDone,
+        votes: state.revealedVotes.map(v => ({ voterName: v.voterName, targetName: v.targetName })),
+        savedAt: Date.now()
+      };
+      const hist = [entry, ...(r.history || [])].slice(0, 40);
+
+      try {
+        await hostUpdateRoom({ leaderboard: lb, history: hist, savedRoundNumber: r.roundNumber });
+        sfx("click");
+        toast("Round saved to Leaderboard!");
+      } catch (err) {
+        toast("Save failed: " + err.message);
+      }
+    }
+
+    /* ============================================================
+       PASS & PLAY (100% OFFLINE LOCAL ENGINE)
+       ============================================================ */
+    function startPassPlayRound() {
+      const players = state.localPlayers.map((name, i) => ({ uid: `local-${i}`, name: name.trim() || `Player ${i + 1}`, slotIndex: i }));
+      const nextNum = (state.localRound?.roundNumber || 0) + 1;
+      const { secrets, nextUsed } = buildRoundDeal({
+        players,
+        mode: state.localMode,
+        settings: state.localSettings,
+        usedCardIds: state.localUsedIds,
+        includeRoomCustom: false
+      });
+      state.localUsedIds = nextUsed;
+      state.localRound = {
+        roundNumber: nextNum,
+        mode: state.localMode,
+        phase: "briefing",
+        players,
+        secrets,
+        votes: {},
+        matchStartedAt: Date.now(),
+        debateEndsAt: null,
+        suspicionEndsAt: null,
+        saved: false
+      };
+      state.ppActiveIdx = 0;
+      state.decrypted = false;
+      state.scoreDraft = { squadWon: false, contractsDone: 0, top3: {}, bonus: {}, syncedForRound: 0 };
+      sfx("decrypt");
+      render();
+    }
+
+    function saveLocalRoundToLeaderboard() {
+      const lr = state.localRound;
+      if (!lr || lr.saved) return;
+      const votesArr = Object.values(lr.votes);
+      const comp = getRevealComputation(lr.secrets, votesArr, state.scoreDraft);
+      lr.secrets.forEach(s => {
+        if (!state.localLeaderboard[s.name]) state.localLeaderboard[s.name] = { name: s.name, pts: 0, moleWins: 0, moleCaught: 0, roundsPlayed: 0 };
+        state.localLeaderboard[s.name].pts += comp.points[s.uid] || 0;
+        state.localLeaderboard[s.name].roundsPlayed += 1;
+        if (s.role === "MOLE") {
+          if (!state.scoreDraft.squadWon && comp.moleCaught) state.localLeaderboard[s.name].moleCaught += 1;
+          else if (!state.scoreDraft.squadWon && !comp.moleCaught && state.scoreDraft.contractsDone >= 2) state.localLeaderboard[s.name].moleWins += 1;
+        }
+      });
+      state.localHistory.unshift({
+        roundNumber: lr.roundNumber,
+        mode: lr.mode,
+        moleName: comp.mole?.name || "?",
+        outcome: comp.outcomeLabel,
+        contractsVerified: state.scoreDraft.contractsDone,
+        votes: votesArr.map(v => ({ voterName: v.voterName, targetName: v.targetName })),
+        savedAt: Date.now()
+      });
+      lr.saved = true;
+      saveLocalMeta();
+      toast("Saved to Local Leaderboard!");
+      render();
+    }
+
+    /* ============================================================
+       HOLD-TO-DECRYPT INTERACTION
+       ============================================================ */
+    let holdTimer = null;
+    let holdStart = 0;
+    function bindHoldToDecrypt() {
+      const box = document.getElementById("holdCurtain");
+      const fill = document.getElementById("curtainFill");
+      if (!box || !fill) return;
+      const cancel = () => {
+        if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
+        fill.style.width = "0%";
+      };
+      const start = (e) => {
+        if (e.type === "touchstart") e.preventDefault();
+        cancel();
+        holdStart = Date.now();
+        holdTimer = setInterval(() => {
+          const pct = Math.min(100, ((Date.now() - holdStart) / 400) * 100);
+          fill.style.width = pct + "%";
+          if (pct >= 100) {
+            cancel();
+            state.decrypted = true;
+            sfx("decrypt");
+            render();
+          }
+        }, 25);
+      };
+      box.addEventListener("mousedown", start);
+      box.addEventListener("touchstart", start, { passive: false });
+      ["mouseup", "mouseleave", "touchend", "touchcancel"].forEach(ev => box.addEventListener(ev, cancel));
+    }
+
+    /* ============================================================
+       RENDERING
+       ============================================================ */
+    function renderSecretCardHtml(sec, isLive) {
+      if (!sec) return `<div class="panel muted">Waiting for dossier assignment...</div>`;
+      const isMole = sec.role === "MOLE";
+      const contractsHtml = (sec.contracts || []).map(c => {
+        const done = (sec.completedContractIds || []).includes(c.id);
+        return `
+          <div class="mission-card ${done ? "done" : ""}" data-toggle-contract="${escapeHtml(c.id)}">
+            <div class="check-box">✓</div>
+            <div>
+              <div class="row" style="gap:6px;">
+                <span class="tag crimson">${escapeHtml(c.category)}</span>
+                <span class="tag">${escapeHtml(c.tag)}</span>
+              </div>
+              <div class="mission-title">${escapeHtml(c.title)}</div>
+              <p class="mission-text">${escapeHtml(c.text)}</p>
+            </div>
+          </div>`;
+      }).join("");
+
+      const unthinkHtml = sec.unthinkableCard ? `
+        <div class="mission-card unthinkable" style="cursor:default;">
+          <div style="font-size:1.2rem;">⚡</div>
+          <div>
+            <div class="row" style="gap:6px;">
+              <span class="tag amber">UNTHINKABLE // WILDCARD</span>
+              <span class="tag crimson">${escapeHtml(sec.unthinkableCard.tag)}</span>
+            </div>
+            <div class="mission-title" style="color:#fde68a;">${escapeHtml(sec.unthinkableCard.title)}</div>
+            <p class="mission-text">${escapeHtml(sec.unthinkableCard.text)}</p>
+          </div>
+        </div>` : "";
+
+      const flawHtml = sec.flawCard ? `
+        <div class="mission-card ${sec.flawDone ? "done" : ""}" id="toggleFlawCard">
+          <div class="check-box">✓</div>
+          <div>
+            <div class="row" style="gap:6px;">
+              <span class="tag cyan">INNOCENT FLAW CARD</span>
+              <span class="tag">${escapeHtml(sec.flawCard.tag)}</span>
+            </div>
+            <div class="mission-title">${escapeHtml(sec.flawCard.title)}</div>
+            <p class="mission-text">${escapeHtml(sec.flawCard.text)}</p>
+          </div>
+        </div>` : `<div class="muted">No Flaw Card active this round — stay sharp and spot The Mole.</div>`;
+
+      return `
+        <div class="role-banner ${isMole ? "mole" : "loyalist"}">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="role-kicker">${escapeHtml(sec.name)} • ROUND ${sec.roundNumber || state.localRound?.roundNumber || 1}</div>
+              <div class="role-heading">${isMole ? "YOU ARE THE MOLE" : "LOYALIST"}</div>
+            </div>
+            <button class="btn sm ghost" id="lockScreenBtn">Lock Screen</button>
+          </div>
+          <div class="muted" style="color:#d6dde8;">
+            ${isMole
+              ? "Complete 2+ Sabotage Contracts without getting caught. If the squad wins outright, you score 0."
+              : "Survive, win fights, and figure out who is sabotaging the squad. Don't look too sketchy!"}
+          </div>
+        </div>
+
+        ${isMole ? `
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">SABOTAGE CONTRACTS</h3>
+              <span class="tag crimson">${(sec.completedContractIds || []).length} / ${(sec.contracts || []).length} DONE</span>
+            </div>
+            ${contractsHtml}
+            ${unthinkHtml}
+            <div class="divider"></div>
+            <label class="muted" style="display:block;font-weight:600;margin-bottom:6px;color:#fde68a;">PRIVATE SECRET PLAN LOG (EXPOSED ON REVEAL)</label>
+            <textarea id="secretPlanInput" placeholder="Write the wild play or bluff you're going to pull off so the squad sees it on reveal...">${escapeHtml(sec.secretPlan || "")}</textarea>
+            <div class="row" style="margin-top:8px;justify-content:flex-end;">
+              <button class="btn sm primary" id="savePlanBtn">Save Secret Plan</button>
+            </div>
+          </div>
+        ` : `
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">YOUR MISSION</h3>
+              <span class="tag cyan">LOYALIST</span>
+            </div>
+            ${flawHtml}
+          </div>
+        `}
+      `;
+    }
+
+    function renderRevealHtml(secrets, votes, isHost, saved) {
+      syncScoreDraftFromReveal();
+      const comp = getRevealComputation(secrets, votes, state.scoreDraft);
+      const mole = comp.mole;
+
+      return `
+        <div class="panel reveal-card" style="border-color:rgba(239,68,68,0.6);background:linear-gradient(135deg,rgba(239,68,68,0.18),var(--surface));">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+            <span class="tag crimson">DECLASSIFIED</span>
+            <span class="tag ${comp.moleCaught ? "emerald" : "amber"}">${escapeHtml(comp.outcomeLabel)}</span>
+          </div>
+          <div class="role-heading" style="color:#fca5a5;margin:2px 0;">THE MOLE: ${escapeHtml(mole?.name || "UNKNOWN")}</div>
+          ${mole ? `
+            <div class="divider"></div>
+            ${(mole.contracts || []).map(c => {
+              const hit = (mole.completedContractIds || []).includes(c.id);
+              return `<div class="muted" style="margin-bottom:4px;color:${hit ? "#6ee7b7" : "#9aa4b5"};">${hit ? "☑" : "☐"} <strong>${escapeHtml(c.title)}</strong> — ${escapeHtml(c.text)}</div>`;
+            }).join("")}
+            ${mole.unthinkableCard ? `<div class="muted" style="margin-top:8px;color:#fde68a;">⚡ <strong>UNTHINKABLE:</strong> ${escapeHtml(mole.unthinkableCard.title)}</div>` : ""}
+            ${mole.secretPlan ? `<div class="code-snippet" style="white-space:pre-wrap;border-color:rgba(245,158,11,0.45);color:#fde68a;">SECRET PLAN LOG:\n${escapeHtml(mole.secretPlan)}</div>` : ""}
+          ` : ""}
+        </div>
+
+        <div class="panel reveal-card" style="animation-delay:0.12s;">
+          <h3 class="panel-title" style="margin-bottom:10px;">LOYALISTS &amp; FLAW CARDS</h3>
+          ${comp.loyalists.map(l => `
+            <div class="roster-item" style="margin-bottom:6px;">
+              <div>
+                <div class="roster-name">${escapeHtml(l.name)} <span class="tag cyan" style="margin-left:6px;">LOYALIST</span></div>
+                <div class="muted">${l.flawCard ? `Flaw: <strong>${escapeHtml(l.flawCard.title)}</strong> — ${escapeHtml(l.flawCard.text)}` : "No Flaw Card"}</div>
+              </div>
+              <span class="tag amber">${comp.points[l.uid] >= 0 ? "+" : ""}${comp.points[l.uid]} PTS</span>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="panel reveal-card" style="animation-delay:0.22s;">
+          <h3 class="panel-title" style="margin-bottom:10px;">VOTE MATRIX</h3>
+          ${votes.length ? votes.map(v => `
+            <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.84rem;">
+              <span><strong>${escapeHtml(v.voterName)}</strong> voted</span>
+              <span class="tag ${mole && v.targetUid === mole.uid ? "emerald" : "crimson"}">${escapeHtml(v.targetName)}</span>
+            </div>
+          `).join("") : `<div class="muted">No votes recorded.</div>`}
+        </div>
+
+        ${isHost ? `
+          <div class="panel reveal-card" style="animation-delay:0.3s;">
+            <h3 class="panel-title" style="margin-bottom:10px;">SCORING ENGINE (HOST)</h3>
+            <div class="toggle-row ${state.scoreDraft.squadWon ? "on" : ""}" id="toggleSquadWon" style="margin-bottom:10px;">
+              <span>Squad Won the Match? (Loyalists +3, Mole 0)</span>
+              <div class="switch"></div>
+            </div>
+            <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+              <span style="font-size:0.84rem;font-weight:600;">Mole Contracts Verified (0–3)</span>
+              <div class="row">
+                <button class="btn sm ghost" id="contractsMinus">−</button>
+                <span class="mono" style="font-size:1.05rem;min-width:24px;text-align:center;">${state.scoreDraft.contractsDone}</span>
+                <button class="btn sm ghost" id="contractsPlus">+</button>
+              </div>
+            </div>
+            <div class="divider"></div>
+            ${secrets.map(s => `
+              <div class="roster-item" style="margin-bottom:6px;flex-wrap:wrap;">
+                <div class="roster-left">
+                  <span class="tag ${s.role === "MOLE" ? "crimson" : "cyan"}">${s.role}</span>
+                  <strong>${escapeHtml(s.name)}</strong>
+                  <span class="mono" style="color:var(--amber);margin-left:auto;">${comp.points[s.uid] >= 0 ? "+" : ""}${comp.points[s.uid]} pts</span>
+                </div>
+                <div class="row" style="gap:4px;">
+                  ${s.role !== "MOLE" ? `<button class="btn sm ${state.scoreDraft.top3[s.uid] ? "emerald" : "ghost"}" data-top3="${escapeHtml(s.uid)}">Top 3 (+1)</button>` : ""}
+                  <button class="btn sm ghost" data-bonus-uid="${escapeHtml(s.uid)}" data-bonus-delta="-1">−1</button>
+                  <button class="btn sm ghost" data-bonus-uid="${escapeHtml(s.uid)}" data-bonus-delta="1">+1</button>
+                </div>
+              </div>
+            `).join("")}
+            <div class="row" style="margin-top:12px;">
+              <button class="btn primary grow" id="saveRoundBtn" ${saved ? "disabled" : ""}>${saved ? "✓ Round Saved" : "Save Round to Leaderboard"}</button>
+              <button class="btn emerald grow" id="nextRoundBtn">Deal Next Round</button>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <button class="btn ghost full" id="backToLobbyBtn">Back to Lobby</button>
+            </div>
+          </div>
+        ` : `<div class="panel muted" style="text-align:center;">Waiting for Host to score &amp; start the next round...</div>`}
+      `;
+    }
+
+    function renderLiveView() {
+      const r = state.room;
+      if (!r) {
+        return `
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">LIVE SQUAD ROOM</h2>
+              <span class="tag ${state.fbReady ? "emerald" : "amber"}">${state.fbReady ? "CLOUD READY" : "OFFLINE"}</span>
+            </div>
+            ${!state.fbReady ? `
+              <div class="muted" style="padding:10px;border-radius:10px;background:var(--amber-soft);border:1px solid rgba(245,158,11,0.4);color:#fde68a;margin-bottom:12px;">
+                ${state.fbError ? `Firebase error: ${escapeHtml(state.fbError)}` : `Paste your Firebase config at the top of <strong>index.html</strong> to enable Live Cloud Rooms — or switch to <strong>Pass &amp; Play</strong> right now!`}
+              </div>` : ""}
+            <label class="muted" style="display:block;margin-bottom:6px;font-weight:600;">YOUR CALLSIGN</label>
+            <input type="text" id="draftNameInput" maxlength="24" value="${escapeHtml(state.draftName)}" placeholder="Enter your name" style="margin-bottom:12px;" />
+            <div class="grid-2">
+              <button class="btn primary" id="createRoomBtn" ${!state.fbReady ? "disabled" : ""}>Create Live Room</button>
+              <div class="row" style="flex-wrap:nowrap;">
+                <input type="text" class="code-input" id="joinCodeInput" maxlength="4" value="${escapeHtml(state.joinInput)}" placeholder="CODE" />
+                <button class="btn emerald" id="joinRoomBtn" ${!state.fbReady ? "disabled" : ""}>Join</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const isHost = r.hostUid === state.authUid;
+      const players = Object.values(r.players || {}).sort((a, b) => a.slotIndex - b.slotIndex);
+      const inviteUrl = `${location.origin}${location.pathname}?room=${r.roomCode}`;
+
+      // Phase: Lobby
+      if (r.phase === "lobby") {
+        return `
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="muted">ROOM CODE</div>
+                <div class="room-code-big">${escapeHtml(r.roomCode)}</div>
+              </div>
+              <div class="row" style="flex-direction:column;align-items:stretch;">
+                <button class="btn sm primary" id="copyInviteLinkBtn">Copy Invite Link</button>
+                <button class="btn sm ghost" id="copyDiscordBtn">Copy Discord Invite</button>
+                <button class="btn sm ghost" id="leaveRoomBtn">Leave Room</button>
+              </div>
+            </div>
+            <div class="muted" style="margin-bottom:10px;">Share <span class="mono" style="color:var(--cyan);">${escapeHtml(inviteUrl)}</span></div>
+            <div class="panel-head" style="margin-bottom:8px;">
+              <h3 class="panel-title">SQUAD (${players.length} / 4)</h3>
+              <span class="tag ${isHost ? "amber" : "cyan"}">${isHost ? "YOU ARE HOST" : "OPERATIVE"}</span>
+            </div>
+            <div class="roster-grid">
+              ${players.map(p => `
+                <div class="roster-item">
+                  <div class="roster-left">
+                    <div class="slot-num">P${p.slotIndex + 1}</div>
+                    <div>
+                      <div class="roster-name">${escapeHtml(p.name)} ${p.uid === state.authUid ? '<span class="tag cyan">YOU</span>' : ''} ${p.uid === r.hostUid ? '<span class="tag amber">HOST</span>' : ''}</div>
+                      <div class="roster-meta">UID: ${escapeHtml(p.uid.slice(0, 6))}</div>
+                    </div>
+                  </div>
+                  ${isHost && p.uid !== state.authUid ? `
+                    <div class="row" style="gap:4px;">
+                      <button class="btn sm ghost" data-transfer="${escapeHtml(p.uid)}" title="Transfer Host">👑</button>
+                      <button class="btn sm ghost" data-kick="${escapeHtml(p.uid)}" title="Free Slot">Kick</button>
+                    </div>
+                  ` : ""}
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3 class="panel-title" style="margin-bottom:10px;">MISSION SETTINGS</h3>
+            <div class="mode-pills">
+              ${["ALL", "BR", "GAUNTLET", "RAPID"].map(m => `
+                <button class="pill ${r.mode === m ? "active" : ""}" data-live-mode="${m}" ${!isHost ? "disabled" : ""}>${m === "ALL" ? "All Modes" : m === "BR" ? "Battle Royale" : m === "GAUNTLET" ? "Gauntlet" : "Rapid Royale"}</button>
+              `).join("")}
+            </div>
+            <div class="toggle-list">
+              ${[
+                ["includeUnthinkable", "Unthinkable Tier"],
+                ["includeFlaws", "Innocent Flaw Cards"],
+                ["noRepeat", "No-Repeat Deck"],
+                ["sfxEnabled", "Audio SFX"]
+              ].map(([k, lbl]) => `
+                <div class="toggle-row ${r.settings?.[k] ? "on" : ""}" data-live-toggle="${k}" style="${!isHost ? "opacity:0.75;pointer-events:none;" : ""}">
+                  <span>${lbl}</span><div class="switch"></div>
+                </div>
+              `).join("")}
+            </div>
+            <div style="margin-top:14px;">
+              ${isHost
+                ? `<button class="btn primary full" id="dealLiveBtn">Deal Roles &amp; Deploy</button>`
+                : `<div class="muted" style="text-align:center;">Waiting for Host to deal roles...</div>`}
+            </div>
+          </div>
+        `;
+      }
+
+      // Phase: Briefing
+      if (r.phase === "briefing") {
+        const suspLeft = r.suspicionEndsAt ? Math.max(0, r.suspicionEndsAt - Date.now()) : 0;
+        return `
+          <div class="panel">
+            <div class="row" style="justify-content:space-between;">
+              <div>
+                <span class="tag amber">ROUND ${r.roundNumber} • ${escapeHtml(r.mode)}</span>
+                <div class="muted" style="margin-top:4px;">Match Elapsed</div>
+              </div>
+              <div class="timer-display" id="liveElapsed">${fmtMMSS(r.matchStartedAt ? Date.now() - r.matchStartedAt : 0)}</div>
+            </div>
+            ${suspLeft > 0 ? `<div class="panel" style="margin:10px 0 0;border-color:var(--crimson);background:var(--crimson-soft);text-align:center;"><div class="tag crimson">GAUNTLET 30s SUSPICION CHECK</div><div class="timer-display urgent" id="liveSuspTimer">${fmtMMSS(suspLeft)}</div></div>` : ""}
+          </div>
+
+          ${!state.decrypted ? `
+            <div class="curtain-box" id="holdCurtain" style="margin-bottom:12px;">
+              <div class="curtain-fill" id="curtainFill"></div>
+              <div class="curtain-content">
+                <div class="curtain-title">HOLD TO DECRYPT DOSSIER</div>
+                <p class="curtain-sub">Press &amp; hold (0.4s) to reveal your private role. Release to keep hidden.</p>
+              </div>
+            </div>
+          ` : renderSecretCardHtml(state.mySecret, true)}
+
+          <div class="panel">
+            <details>
+              <summary class="muted" style="cursor:pointer;font-weight:700;color:#fcd34d;">⚠ Anti-Grief Guardrails (tap to expand)</summary>
+              <div class="muted" style="margin-top:8px;line-height:1.45;">No Ring-of-Fire suicide, no AFK, no open-field team bait. Keep every sabotage believable!</div>
+            </details>
+            ${isHost ? `
+              <div class="divider"></div>
+              <div class="grid-2">
+                <button class="btn ghost" id="startSuspBtn">30s Suspicion Check</button>
+                <button class="btn danger" id="startDebateBtn">Start 60s Debate &amp; Vote</button>
+              </div>
+              <div class="row" style="margin-top:8px;">
+                <button class="btn sm ghost full" id="abortToLobbyBtn">New Round / Abort to Lobby</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      // Phase: Debate / Voting
+      if (r.phase === "debate" || r.phase === "voting") {
+        const left = r.debateEndsAt ? Math.max(0, r.debateEndsAt - Date.now()) : 0;
+        const votedCount = Object.keys(r.votesSubmitted || {}).length;
+        return `
+          <div class="panel" style="text-align:center;">
+            <span class="tag crimson">60s DEBATE &amp; SECRET VOTING</span>
+            <div class="timer-display ${left > 0 && left <= 10000 ? "urgent" : ""}" id="liveDebateTimer">${fmtMMSS(left)}</div>
+            <div class="tag emerald">${votedCount} / ${players.length} VOTED</div>
+          </div>
+
+          <div class="panel">
+            <h3 class="panel-title" style="margin-bottom:8px;">CAST YOUR SECRET VOTE</h3>
+            <p class="muted" style="margin-top:0;">Nobody sees who you picked until Declassification.</p>
+            ${players.filter(p => p.uid !== state.authUid).map(p => `
+              <button class="vote-option ${state.myVote?.targetUid === p.uid ? "selected" : ""}" data-vote-uid="${escapeHtml(p.uid)}">
+                <span>${escapeHtml(p.name)}</span>
+                <span class="tag ${state.myVote?.targetUid === p.uid ? "crimson" : ""}">${state.myVote?.targetUid === p.uid ? "LOCKED IN" : "SUSPECT"}</span>
+              </button>
+            `).join("")}
+            <div class="row" style="margin-top:10px;gap:6px;">
+              ${players.map(p => `<span class="tag ${r.votesSubmitted?.[p.uid] ? "emerald" : ""}">${r.votesSubmitted?.[p.uid] ? "✓" : "…"} ${escapeHtml(p.name)}</span>`).join("")}
+            </div>
+          </div>
+
+          ${isHost ? `<button class="btn danger full" id="revealBtn">Declassify &amp; Reveal</button>` : `<div class="panel muted" style="text-align:center;">Waiting for Host to Declassify &amp; Reveal...</div>`}
+        `;
+      }
+
+      // Phase: Reveal
+      return renderRevealHtml(state.revealedSecrets, state.revealedVotes, isHost, r.savedRoundNumber === r.roundNumber);
+    }
+
+    function renderPassPlayView() {
+      const lr = state.localRound;
+      if (!lr || lr.phase === "lobby") {
+        return `
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">PASS &amp; PLAY (OFFLINE)</h2>
+              <span class="tag emerald">NO FIREBASE NEEDED</span>
+            </div>
+            <div class="roster-grid" style="margin-bottom:12px;">
+              ${state.localPlayers.map((name, i) => `
+                <div class="row" style="flex-wrap:nowrap;">
+                  <div class="slot-num">P${i + 1}</div>
+                  <input type="text" data-pp-name="${i}" maxlength="24" value="${escapeHtml(name)}" />
+                </div>
+              `).join("")}
+            </div>
+            <div class="mode-pills">
+              ${["ALL", "BR", "GAUNTLET", "RAPID"].map(m => `
+                <button class="pill ${state.localMode === m ? "active" : ""}" data-pp-mode="${m}">${m === "ALL" ? "All Modes" : m === "BR" ? "Battle Royale" : m === "GAUNTLET" ? "Gauntlet" : "Rapid Royale"}</button>
+              `).join("")}
+            </div>
+            <div class="toggle-list" style="margin-bottom:14px;">
+              ${[
+                ["includeUnthinkable", "Unthinkable Tier"],
+                ["includeFlaws", "Innocent Flaw Cards"],
+                ["noRepeat", "No-Repeat Deck"],
+                ["sfxEnabled", "Audio SFX"]
+              ].map(([k, lbl]) => `
+                <div class="toggle-row ${state.localSettings[k] ? "on" : ""}" data-pp-toggle="${k}">
+                  <span>${lbl}</span><div class="switch"></div>
+                </div>
+              `).join("")}
+            </div>
+            <button class="btn primary full" id="startPPRoundBtn">Deal Roles &amp; Deploy</button>
+          </div>
+        `;
+      }
+
+      if (lr.phase === "briefing") {
+        const curSec = lr.secrets[state.ppActiveIdx];
+        return `
+          <div class="panel">
+            <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+              <span class="tag amber">ROUND ${lr.roundNumber} • ${escapeHtml(lr.mode)}</span>
+              <span class="mono" style="color:var(--amber);" id="ppElapsed">${fmtMMSS(Date.now() - lr.matchStartedAt)}</span>
+            </div>
+            <div class="row" style="gap:6px;">
+              ${lr.players.map((p, i) => `
+                <button class="btn sm ${state.ppActiveIdx === i ? "primary" : "ghost"}" data-pp-switch="${i}">${escapeHtml(p.name)}</button>
+              `).join("")}
+            </div>
+          </div>
+          ${!state.decrypted ? `
+            <div class="curtain-box" id="holdCurtain" style="margin-bottom:12px;">
+              <div class="curtain-fill" id="curtainFill"></div>
+              <div class="curtain-content">
+                <div class="curtain-title">PASS TO ${escapeHtml(curSec.name.toUpperCase())}</div>
+                <p class="curtain-sub">Press &amp; hold (0.4s) to decrypt private dossier.</p>
+              </div>
+            </div>
+          ` : renderSecretCardHtml(curSec, false)}
+          <div class="row">
+            <button class="btn danger grow" id="ppStartDebateBtn">Start 60s Debate &amp; Vote</button>
+            <button class="btn ghost" id="ppAbortBtn">Back</button>
+          </div>
+        `;
+      }
+
+      if (lr.phase === "debate") {
+        const left = lr.debateEndsAt ? Math.max(0, lr.debateEndsAt - Date.now()) : 0;
+        const voter = lr.players[state.ppActiveIdx];
+        const myVote = lr.votes[voter.uid];
+        return `
+          <div class="panel" style="text-align:center;">
+            <span class="tag crimson">60s DEBATE &amp; VOTE</span>
+            <div class="timer-display ${left > 0 && left <= 10000 ? "urgent" : ""}" id="ppDebateTimer">${fmtMMSS(left)}</div>
+            <div class="row" style="justify-content:center;gap:6px;">
+              ${lr.players.map((p, i) => `<button class="btn sm ${state.ppActiveIdx === i ? "primary" : "ghost"}" data-pp-voter="${i}">${lr.votes[p.uid] ? "✓ " : ""}${escapeHtml(p.name)}</button>`).join("")}
+            </div>
+          </div>
+          <div class="panel">
+            <h3 class="panel-title" style="margin-bottom:8px;">${escapeHtml(voter.name)} — PICK SUSPECT</h3>
+            ${lr.players.filter(p => p.uid !== voter.uid).map(p => `
+              <button class="vote-option ${myVote?.targetUid === p.uid ? "selected" : ""}" data-pp-vote-target="${escapeHtml(p.uid)}">
+                <span>${escapeHtml(p.name)}</span>
+                <span class="tag">${myVote?.targetUid === p.uid ? "LOCKED" : "SUSPECT"}</span>
+              </button>
+            `).join("")}
+          </div>
+          <button class="btn danger full" id="ppRevealBtn">Declassify &amp; Reveal</button>
+        `;
+      }
+
+      return renderRevealHtml(lr.secrets, Object.values(lr.votes), true, lr.saved);
+    }
+
+    function renderBoardView() {
+      const useLive = Boolean(state.room);
+      const lb = useLive ? (state.room.leaderboard || {}) : state.localLeaderboard;
+      const hist = useLive ? (state.room.history || []) : state.localHistory;
+      const rows = Object.values(lb).sort((a, b) => b.pts - a.pts);
+
+      return `
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">${useLive ? `LIVE ROOM ${state.roomCode}` : "LOCAL"} LEADERBOARD</h2>
+            <div class="row">
+              <button class="btn sm primary" id="copySummaryBtn">Copy Discord Summary</button>
+              <button class="btn sm ghost" id="resetBoardBtn">Reset</button>
+            </div>
+          </div>
+          ${rows.length ? rows.map((p, i) => `
+            <div class="roster-item" style="margin-bottom:6px;">
+              <div class="roster-left">
+                <div class="slot-num">#${i + 1}</div>
+                <div>
+                  <div class="roster-name">${escapeHtml(p.name)}</div>
+                  <div class="roster-meta">${p.roundsPlayed} rds • ${p.moleWins} mole wins • ${p.moleCaught} caught</div>
+                </div>
+              </div>
+              <div class="mono" style="font-size:1.15rem;font-weight:700;color:var(--amber);">${p.pts} PTS</div>
+            </div>
+          `).join("") : `<div class="muted">No rounds scored yet. Complete a match and hit Save Round!</div>`}
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title" style="margin-bottom:10px;">ROUND HISTORY</h3>
+          ${hist.length ? hist.map(h => `
+            <div class="vault-item">
+              <div class="row" style="justify-content:space-between;margin-bottom:4px;">
+                <span class="tag amber">RD ${h.roundNumber} • ${escapeHtml(h.mode)}</span>
+                <span class="tag ${h.outcome.includes("CAUGHT") ? "emerald" : "crimson"}">${escapeHtml(h.outcome)}</span>
+              </div>
+              <div style="font-size:0.84rem;">Mole: <strong>${escapeHtml(h.moleName)}</strong> • Contracts: ${h.contractsVerified}/3</div>
+              <div class="muted" style="margin-top:3px;">${(h.votes || []).map(v => `${escapeHtml(v.voterName)}→${escapeHtml(v.targetName)}`).join(" | ")}</div>
+            </div>
+          `).join("") : `<div class="muted">History is empty.</div>`}
+        </div>
+      `;
+    }
+
+    function renderVaultView() {
+      const custom = state.room ? state.roomCustomCards : state.localCustomCards;
+      const all = [...BUILTIN_CARDS, ...custom];
+      const q = state.vaultSearch.trim().toLowerCase();
+      const filtered = all.filter(c => {
+        if (state.vaultCat !== "ALL" && c.category !== state.vaultCat) return false;
+        if (!q) return true;
+        return `${c.title} ${c.text} ${c.tag} ${c.category}`.toLowerCase().includes(q);
+      });
+      const counts = {
+        ALL: all.length,
+        BR: all.filter(c => c.category === "BR").length,
+        GAUNTLET: all.filter(c => c.category === "GAUNTLET").length,
+        RAPID: all.filter(c => c.category === "RAPID").length,
+        UNTHINKABLE: all.filter(c => c.category === "UNTHINKABLE").length,
+        FLAW: all.filter(c => c.category === "FLAW").length
+      };
+
+      return `
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">CARD VAULT (${all.length})</h2>
+            <button class="btn sm ghost" id="resetUsedBtn">Reset Used Deck</button>
+          </div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div class="stat-box"><div class="stat-val">${BUILTIN_CARDS.length}</div><div class="stat-lbl">Built-In Cards</div></div>
+            <div class="stat-box"><div class="stat-val">${custom.length}</div><div class="stat-lbl">Custom Cards</div></div>
+          </div>
+          <input type="text" id="vaultSearchInput" value="${escapeHtml(state.vaultSearch)}" placeholder="Search contracts, maps, Gauntlet modes..." style="margin-bottom:10px;" />
+          <div class="row" style="gap:6px;margin-bottom:10px;">
+            ${["ALL", "BR", "GAUNTLET", "RAPID", "UNTHINKABLE", "FLAW"].map(cat => `
+              <button class="btn sm ${state.vaultCat === cat ? "primary" : "ghost"}" data-vcat="${cat}">${cat} (${counts[cat]})</button>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title" style="margin-bottom:8px;">ADD CUSTOM CARD</h3>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <select id="newCardCat">
+              <option value="BR">Battle Royale</option>
+              <option value="GAUNTLET">Gauntlet</option>
+              <option value="RAPID">Rapid Royale</option>
+              <option value="UNTHINKABLE">Unthinkable</option>
+              <option value="FLAW">Innocent Flaw</option>
+            </select>
+            <input type="text" id="newCardTag" placeholder="Tag (e.g. Inside Joke)" maxlength="24" />
+          </div>
+          <input type="text" id="newCardTitle" placeholder="Card Title" maxlength="48" style="margin-bottom:8px;" />
+          <textarea id="newCardText" placeholder="Describe the sabotage task or quirk..."></textarea>
+          <button class="btn primary full" id="addCustomCardBtn" style="margin-top:8px;">Add Card</button>
+        </div>
+
+        <div class="panel">
+          ${filtered.map(c => {
+            const isCustom = !BUILTIN_CARDS.some(b => b.id === c.id);
+            const dis = state.localDisabledIds.includes(c.id);
+            return `
+              <div class="vault-item ${dis ? "disabled" : ""}">
+                <div class="row" style="justify-content:space-between;margin-bottom:4px;">
+                  <div class="row" style="gap:6px;">
+                    <span class="tag ${c.category === "UNTHINKABLE" ? "amber" : c.category === "FLAW" ? "cyan" : "crimson"}">${escapeHtml(c.category)}</span>
+                    <span class="tag">${escapeHtml(c.tag)}</span>
+                  </div>
+                  <div class="row" style="gap:4px;">
+                    <button class="btn sm ghost" data-toggle-disable="${escapeHtml(c.id)}">${dis ? "Enable" : "Disable"}</button>
+                    ${isCustom ? `<button class="btn sm danger" data-del-custom="${escapeHtml(c.id)}">Del</button>` : ""}
+                  </div>
+                </div>
+                <div class="mission-title">${escapeHtml(c.title)}</div>
+                <p class="mission-text">${escapeHtml(c.text)}</p>
+              </div>
+            `;
+          }).join("") || `<div class="muted">No cards match your search.</div>`}
+        </div>
+      `;
+    }
+
+    function render() {
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+      });
+      const main = document.getElementById("appMain");
+      if (state.activeTab === "live") main.innerHTML = renderLiveView();
+      else if (state.activeTab === "local") main.innerHTML = renderPassPlayView();
+      else if (state.activeTab === "board") main.innerHTML = renderBoardView();
+      else main.innerHTML = renderVaultView();
+
+      bindEvents();
+      bindHoldToDecrypt();
+    }
+
+    function bindEvents() {
+      // Live create/join
+      const draft = document.getElementById("draftNameInput");
+      if (draft) draft.addEventListener("input", e => state.draftName = e.target.value);
+      const joinIn = document.getElementById("joinCodeInput");
+      if (joinIn) joinIn.addEventListener("input", e => state.joinInput = e.target.value.toUpperCase());
+      const createBtn = document.getElementById("createRoomBtn");
+      if (createBtn) createBtn.onclick = createLiveRoom;
+      const joinBtn = document.getElementById("joinRoomBtn");
+      if (joinBtn) joinBtn.onclick = () => joinLiveRoom();
+
+      // Lobby actions
+      const copyInv = document.getElementById("copyInviteLinkBtn");
+      if (copyInv) copyInv.onclick = () => copyText(`${location.origin}${location.pathname}?room=${state.roomCode}`, "Invite link copied!");
+      const copyDisc = document.getElementById("copyDiscordBtn");
+      if (copyDisc) copyDisc.onclick = () => copyText(`🎮 **REDSEC // MOLE OPS** — Join our squad room!\nCode: \`${state.roomCode}\`\nLink: ${location.origin}${location.pathname}?room=${state.roomCode}`, "Discord invite copied!");
+      const leaveBtn = document.getElementById("leaveRoomBtn");
+      if (leaveBtn) leaveBtn.onclick = leaveLiveRoom;
+
+      document.querySelectorAll("[data-transfer]").forEach(b => b.onclick = () => transferHost(b.dataset.transfer));
+      document.querySelectorAll("[data-kick]").forEach(b => b.onclick = () => kickLivePlayer(b.dataset.kick));
+      document.querySelectorAll("[data-live-mode]").forEach(b => b.onclick = () => hostUpdateRoom({ mode: b.dataset.liveMode }));
+      document.querySelectorAll("[data-live-toggle]").forEach(b => b.onclick = () => {
+        const k = b.dataset.liveToggle;
+        hostUpdateRoom({ settings: { ...state.room.settings, [k]: !state.room.settings[k] } });
+      });
+      const dealLive = document.getElementById("dealLiveBtn");
+      if (dealLive) dealLive.onclick = dealLiveRound;
+
+      // Briefing controls
+      const lockBtn = document.getElementById("lockScreenBtn");
+      if (lockBtn) lockBtn.onclick = () => { state.decrypted = false; sfx("click"); render(); };
+
+      document.querySelectorAll("[data-toggle-contract]").forEach(el => el.onclick = async () => {
+        const cid = el.dataset.toggleContract;
+        if (state.activeTab === "live" && state.mySecret) {
+          const cur = state.mySecret.completedContractIds || [];
+          const next = cur.includes(cid) ? cur.filter(x => x !== cid) : [...cur, cid];
+          sfx("click");
+          await updateMySecretPatch({ completedContractIds: next });
+        } else if (state.localRound) {
+          const sec = state.localRound.secrets[state.ppActiveIdx];
+          const cur = sec.completedContractIds || [];
+          sec.completedContractIds = cur.includes(cid) ? cur.filter(x => x !== cid) : [...cur, cid];
+          sfx("click"); render();
+        }
+      });
+
+      const flawEl = document.getElementById("toggleFlawCard");
+      if (flawEl) flawEl.onclick = async () => {
+        if (state.activeTab === "live" && state.mySecret) {
+          sfx("click"); await updateMySecretPatch({ flawDone: !state.mySecret.flawDone });
+        } else if (state.localRound) {
+          const sec = state.localRound.secrets[state.ppActiveIdx];
+          sec.flawDone = !sec.flawDone; sfx("click"); render();
+        }
+      };
+
+      const savePlan = document.getElementById("savePlanBtn");
+      if (savePlan) savePlan.onclick = async () => {
+        const val = document.getElementById("secretPlanInput")?.value || "";
+        if (state.activeTab === "live" && state.mySecret) {
+          await updateMySecretPatch({ secretPlan: val });
+          toast("Secret Plan saved privately.");
+        } else if (state.localRound) {
+          state.localRound.secrets[state.ppActiveIdx].secretPlan = val;
+          toast("Secret Plan saved.");
+        }
+      };
+
+      const suspBtn = document.getElementById("startSuspBtn");
+      if (suspBtn) suspBtn.onclick = () => { sfx("tick"); hostUpdateRoom({ suspicionEndsAt: Date.now() + 30000 }); };
+      const debateBtn = document.getElementById("startDebateBtn");
+      if (debateBtn) debateBtn.onclick = () => { sfx("click"); hostUpdateRoom({ phase: "debate", debateEndsAt: Date.now() + 60000 }); };
+      const abortBtn = document.getElementById("abortToLobbyBtn");
+      if (abortBtn) abortBtn.onclick = () => hostUpdateRoom({ phase: "lobby", debateEndsAt: null, suspicionEndsAt: null });
+
+      document.querySelectorAll("[data-vote-uid]").forEach(b => b.onclick = () => submitLiveVote(b.dataset.voteUid));
+      const revealBtn = document.getElementById("revealBtn");
+      if (revealBtn) revealBtn.onclick = () => hostUpdateRoom({ phase: "reveal", debateEndsAt: null });
+
+      // Reveal scoring controls
+      const sqWon = document.getElementById("toggleSquadWon");
+      if (sqWon) sqWon.onclick = () => { state.scoreDraft.squadWon = !state.scoreDraft.squadWon; render(); };
+      const cMinus = document.getElementById("contractsMinus");
+      if (cMinus) cMinus.onclick = () => { state.scoreDraft.contractsDone = Math.max(0, state.scoreDraft.contractsDone - 1); render(); };
+      const cPlus = document.getElementById("contractsPlus");
+      if (cPlus) cPlus.onclick = () => { state.scoreDraft.contractsDone = Math.min(3, state.scoreDraft.contractsDone + 1); render(); };
+      document.querySelectorAll("[data-top3]").forEach(b => b.onclick = () => {
+        const uid = b.dataset.top3; state.scoreDraft.top3[uid] = !state.scoreDraft.top3[uid]; render();
+      });
+      document.querySelectorAll("[data-bonus-uid]").forEach(b => b.onclick = () => {
+        const uid = b.dataset.bonusUid;
+        state.scoreDraft.bonus[uid] = (state.scoreDraft.bonus[uid] || 0) + Number(b.dataset.bonusDelta);
+        render();
+      });
+      const saveRoundBtn = document.getElementById("saveRoundBtn");
+      if (saveRoundBtn) saveRoundBtn.onclick = () => state.activeTab === "live" ? saveLiveRoundToLeaderboard() : saveLocalRoundToLeaderboard();
+      const nextRoundBtn = document.getElementById("nextRoundBtn");
+      if (nextRoundBtn) nextRoundBtn.onclick = () => state.activeTab === "live" ? dealLiveRound() : startPassPlayRound();
+      const backLobbyBtn = document.getElementById("backToLobbyBtn");
+      if (backLobbyBtn) backLobbyBtn.onclick = () => {
+        if (state.activeTab === "live") hostUpdateRoom({ phase: "lobby" });
+        else { state.localRound.phase = "lobby"; render(); }
+      };
+
+      // Pass & Play bindings
+      document.querySelectorAll("[data-pp-name]").forEach(inp => inp.oninput = e => state.localPlayers[Number(inp.dataset.ppName)] = e.target.value);
+      document.querySelectorAll("[data-pp-mode]").forEach(b => b.onclick = () => { state.localMode = b.dataset.ppMode; render(); });
+      document.querySelectorAll("[data-pp-toggle]").forEach(b => b.onclick = () => {
+        const k = b.dataset.ppToggle; state.localSettings[k] = !state.localSettings[k]; render();
+      });
+      const startPP = document.getElementById("startPPRoundBtn");
+      if (startPP) startPP.onclick = startPassPlayRound;
+      document.querySelectorAll("[data-pp-switch]").forEach(b => b.onclick = () => {
+        state.ppActiveIdx = Number(b.dataset.ppSwitch); state.decrypted = false; render();
+      });
+      const ppDebate = document.getElementById("ppStartDebateBtn");
+      if (ppDebate) ppDebate.onclick = () => { state.localRound.phase = "debate"; state.localRound.debateEndsAt = Date.now() + 60000; state.ppActiveIdx = 0; render(); };
+      const ppAbort = document.getElementById("ppAbortBtn");
+      if (ppAbort) ppAbort.onclick = () => { state.localRound.phase = "lobby"; render(); };
+      document.querySelectorAll("[data-pp-voter]").forEach(b => b.onclick = () => { state.ppActiveIdx = Number(b.dataset.ppVoter); render(); });
+      document.querySelectorAll("[data-pp-vote-target]").forEach(b => b.onclick = () => {
+        const voter = state.localRound.players[state.ppActiveIdx];
+        const target = state.localRound.players.find(p => p.uid === b.dataset.ppVoteTarget);
+        state.localRound.votes[voter.uid] = { voterUid: voter.uid, voterName: voter.name, targetUid: target.uid, targetName: target.name };
+        sfx("click"); toast(`Vote locked for ${voter.name}`); render();
+      });
+      const ppReveal = document.getElementById("ppRevealBtn");
+      if (ppReveal) ppReveal.onclick = () => { state.localRound.phase = "reveal"; sfx("reveal"); render(); };
+
+      // Leaderboard actions
+      const copySum = document.getElementById("copySummaryBtn");
+      if (copySum) copySum.onclick = () => {
+        const lb = state.room ? (state.room.leaderboard || {}) : state.localLeaderboard;
+        const rows = Object.values(lb).sort((a, b) => b.pts - a.pts);
+        const lines = ["🏆 **REDSEC // MOLE OPS STANDINGS**", ...rows.map((p, i) => `${i + 1}. **${p.name}** — ${p.pts} pts (${p.moleWins} Mole Wins, ${p.moleCaught} Caught)`)];
+        copyText(lines.join("\n"), "Discord summary copied!");
+      };
+      const resetBoard = document.getElementById("resetBoardBtn");
+      if (resetBoard) resetBoard.onclick = async () => {
+        if (state.room && state.room.hostUid === state.authUid) {
+          await hostUpdateRoom({ leaderboard: {}, history: [], savedRoundNumber: 0 });
+          toast("Room leaderboard reset.");
+        } else {
+          state.localLeaderboard = {}; state.localHistory = []; saveLocalMeta(); render(); toast("Local leaderboard reset.");
+        }
+      };
+
+      // Vault actions
+      const vSearch = document.getElementById("vaultSearchInput");
+      if (vSearch) vSearch.oninput = e => { state.vaultSearch = e.target.value; render(); const el = document.getElementById("vaultSearchInput"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+      document.querySelectorAll("[data-vcat]").forEach(b => b.onclick = () => { state.vaultCat = b.dataset.vcat; render(); });
+      document.querySelectorAll("[data-toggle-disable]").forEach(b => b.onclick = () => {
+        const id = b.dataset.toggleDisable;
+        state.localDisabledIds = state.localDisabledIds.includes(id) ? state.localDisabledIds.filter(x => x !== id) : [...state.localDisabledIds, id];
+        saveLocalMeta(); render();
+      });
+      document.querySelectorAll("[data-del-custom]").forEach(b => b.onclick = async () => {
+        const id = b.dataset.delCustom;
+        if (state.room && state.fbReady) {
+          await state.fbMod.deleteDoc(state.fbMod.doc(state.fbMod.db, "rooms", state.roomCode, "customCards", id));
+        } else {
+          state.localCustomCards = state.localCustomCards.filter(c => c.id !== id);
+          saveLocalMeta(); render();
+        }
+        toast("Card deleted.");
+      });
+      const resetUsed = document.getElementById("resetUsedBtn");
+      if (resetUsed) resetUsed.onclick = async () => {
+        if (state.room && state.room.hostUid === state.authUid) await hostUpdateRoom({ usedCardIds: [] });
+        state.localUsedIds = []; toast("Used deck reset!");
+      };
+      const addCustom = document.getElementById("addCustomCardBtn");
+      if (addCustom) addCustom.onclick = async () => {
+        const category = document.getElementById("newCardCat").value;
+        const tag = document.getElementById("newCardTag").value.trim() || "Custom";
+        const title = document.getElementById("newCardTitle").value.trim();
+        const text = document.getElementById("newCardText").value.trim();
+        if (!title || !text) { toast("Enter a title and description."); return; }
+        const card = { id: `cust-${Date.now()}`, category, tag, title, text, enabled: true, createdByUid: state.authUid || "local", createdAt: Date.now() };
+        if (state.room && state.fbReady) {
+          await state.fbMod.setDoc(state.fbMod.doc(state.fbMod.db, "rooms", state.roomCode, "customCards", card.id), card);
+        } else {
+          state.localCustomCards.unshift(card);
+          saveLocalMeta(); render();
+        }
+        toast("Custom card added!");
+      };
+    }
+
+    // 1-second timer ticker (zero re-render thrashing)
+    state.timersInterval = setInterval(() => {
+      const r = state.room;
+      if (r && state.activeTab === "live") {
+        const el = document.getElementById("liveElapsed");
+        if (el && r.matchStartedAt) el.textContent = fmtMMSS(Date.now() - r.matchStartedAt);
+        const deb = document.getElementById("liveDebateTimer");
+        if (deb && r.debateEndsAt) {
+          const left = Math.max(0, r.debateEndsAt - Date.now());
+          deb.textContent = fmtMMSS(left);
+          const sec = Math.ceil(left / 1000);
+          deb.classList.toggle("urgent", sec > 0 && sec <= 10);
+          if (sec !== state.lastBeepSec) {
+            state.lastBeepSec = sec;
+            if (sec > 0 && sec <= 10) sfx("tick");
+            if (sec === 0) sfx("buzz");
+          }
+        }
+        const susp = document.getElementById("liveSuspTimer");
+        if (susp && r.suspicionEndsAt) {
+          const left = Math.max(0, r.suspicionEndsAt - Date.now());
+          susp.textContent = fmtMMSS(left);
+          const sec = Math.ceil(left / 1000);
+          if (sec !== state.lastSuspBeepSec) {
+            state.lastSuspBeepSec = sec;
+            if (sec > 0 && sec <= 5) sfx("tick");
+            if (sec === 0) sfx("buzz");
+          }
+        }
+      }
+      if (state.localRound && state.activeTab === "local") {
+        const el = document.getElementById("ppElapsed");
+        if (el && state.localRound.matchStartedAt) el.textContent = fmtMMSS(Date.now() - state.localRound.matchStartedAt);
+        const deb = document.getElementById("ppDebateTimer");
+        if (deb && state.localRound.debateEndsAt) {
+          const left = Math.max(0, state.localRound.debateEndsAt - Date.now());
+          deb.textContent = fmtMMSS(left);
+          deb.classList.toggle("urgent", left > 0 && left <= 10000);
+        }
+      }
+    }, 300);
+
+    // Top-level static UI listeners
+    document.querySelectorAll(".nav-tab").forEach(btn => btn.onclick = () => {
+      state.activeTab = btn.dataset.tab;
+      sfx("click");
+      render();
+    });
+    const openHelp = () => document.getElementById("helpModal").classList.add("open");
+    const closeHelp = () => document.getElementById("helpModal").classList.remove("open");
+    document.getElementById("helpBtn").onclick = openHelp;
+    document.getElementById("closeHelpBtn").onclick = closeHelp;
+    document.getElementById("helpDoneBtn").onclick = closeHelp;
+    document.getElementById("connBadge").onclick = () => {
+      if (state.fbError) initFirebaseIfConfigured();
+      else openHelp();
+    };
+    document.getElementById("helpModal").onclick = (e) => { if (e.target.id === "helpModal") closeHelp(); };
+
+    // Handle ?room=XXXX query param
+    const params = new URLSearchParams(location.search);
+    const urlRoom = (params.get("room") || "").toUpperCase();
+    if (/^[A-Z0-9]{4,8}$/.test(urlRoom)) {
+      state.activeTab = "live";
+      state.joinInput = urlRoom.slice(0, 4);
+    }
+
+    render();
+    initFirebaseIfConfigured();
+  </script>
+</body>
+</html>
